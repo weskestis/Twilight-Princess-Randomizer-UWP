@@ -1,0 +1,27 @@
+name: Test real Twilight module loading and LocalState in Windows AppContainer
+on:
+  push:
+    branches: [codex/zelda-tp-direct-mode-proof]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            unified/archipelago
+            unified/tests/twilight
+            unified/probe
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - name: Exercise actual Windows loader and four native launch requests
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN: '47509144086'
+        run: .\unified\tests\twilight\windows-proof.ps1
