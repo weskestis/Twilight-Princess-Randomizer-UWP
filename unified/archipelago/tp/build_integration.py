@@ -47,11 +47,11 @@ def import_symbols(data, expected_module='dusklight.exe'):
 
 
 def def_file(path, exports, module):
-    lines = [f'LIBRARY "{module}"', 'EXPORTS']
+    lines = [f'LIBRARY {module}', 'EXPORTS']
     for name, kind in sorted(exports.items()):
         if any(char.isspace() or char == '"' for char in name):
             raise ValueError('Invalid export name')
-        lines.append('  "' + name + '"' + (' DATA' if kind else ''))
+        lines.append('  ' + name + (' DATA' if kind else ''))
     path.write_text('\n'.join(lines) + '\n', encoding='ascii')
 
 
@@ -72,6 +72,18 @@ def sdk(work):
     rebuilt = import_symbols((work / 'host-stub.lib').read_bytes(), HOST_NAME)
     if rebuilt != exports:
         raise RuntimeError('The host import library changed the Dusklight SDK symbol contract')
+    # Exercise LINK's module-definition parser with real C and C++ members from
+    # a static archive before compiling either of the large game targets.
+    probe = work / 'link-probe'
+    probe.mkdir(exist_ok=True)
+    (probe / 'game.cpp').write_text('extern "C" int ProbeC() { return 1; }\nint ProbeCpp() { return 2; }\n', encoding='ascii')
+    (probe / 'entry.cpp').write_text('extern "C" void probe_entry() {}\n', encoding='ascii')
+    for source in ('game.cpp','entry.cpp'):
+        subprocess.run(['cl.exe','/nologo','/c','/GS-',source], cwd=probe, check=True)
+    subprocess.run(['lib.exe','/nologo','/out:game.lib','game.obj'], cwd=probe, check=True)
+    (probe / 'probe.def').write_text('NAME probe.exe\nEXPORTS\n  ProbeC\n  ?ProbeCpp@@YAHXZ\n', encoding='ascii')
+    subprocess.run(['link.exe','/nologo','/machine:x64','/nodefaultlib','/subsystem:console',
+                    '/entry:probe_entry','/out:probe.exe','/def:probe.def','entry.obj','game.lib'], cwd=probe, check=True)
 
 
 def edit_once(path, before, after):
@@ -104,9 +116,20 @@ def host(root, module, mod_source, work):
         raise RuntimeError('AP module is missing Dusklight service exports')
     path = root / 'platforms/uwp/archipelago-host.def'
     def_file(path, host_imports, HOST_NAME)
+    # NAME is the Microsoft module-definition directive for an executable.
+    path.write_text(path.read_text().replace('LIBRARY ', 'NAME ', 1), encoding='ascii')
+    # The fallback is the same mechanism used for __declspec(dllexport). It
+    # bypasses module-definition parsing and forces archive members into LINK.
+    directives = []
+    for name, kind in sorted(host_imports.items()):
+        directives.append('#pragma comment(linker, "/include:' + name + '")')
+        directives.append('#pragma comment(linker, "/export:' + name + (',DATA' if kind else '') + '")')
+    (path.parent / 'archipelago-exports.cpp').write_text('\n'.join(directives) + '\n', encoding='ascii')
+    (work / 'linkrepro').mkdir(exist_ok=True)
     cmake = root / 'platforms/uwp/CMakeLists.txt'
     with cmake.open('a', encoding='utf-8') as out:
-        out.write('\ntarget_link_options(${PROJECT_NAME} PRIVATE "/DEF:${CMAKE_CURRENT_LIST_DIR}/archipelago-host.def")\n')
+        out.write('\nif(TP_AP_DIRECT_EXPORTS)\n  target_sources(${PROJECT_NAME} PRIVATE "${CMAKE_CURRENT_LIST_DIR}/archipelago-exports.cpp")\nelse()\n  target_link_options(${PROJECT_NAME} PRIVATE "/DEF:${CMAKE_CURRENT_LIST_DIR}/archipelago-host.def")\nendif()\n')
+        out.write('target_link_options(${PROJECT_NAME} PRIVATE "/LINKREPRO:' + (work / 'linkrepro').as_posix() + '")\n')
     version = (mod_source / 'mod.json').read_text(encoding='utf-8')
     import json
     meta = json.loads(version)

@@ -21,6 +21,23 @@ compile_host = '''      - name: Compile the changed UWP native loader
 
 '''
 base = base.replace('      - name: Compile core, built-in Randomizer, and package',compile_host+'      - name: Compile core, built-in Randomizer, and package')
+audit = '''      - name: Check the AP imports against the actual compiled game archives
+        shell: powershell
+        run: |
+          $work = Join-Path $env:RUNNER_TEMP TPAP
+          python "$env:TPR_CONTROL\\unified\\archipelago\\tp\\check_exports.py" "$work\\tp_archipelago_core.dll" "$env:TPR_FEED" "$env:TPR_UWP_DEP"
+          if ($LASTEXITCODE) { throw 'Could not inspect the compiled native symbol index' }
+
+'''
+base = base.replace('      - name: Create sideload signing certificate',audit+'      - name: Create sideload signing certificate')
+guard = "          if ($LASTEXITCODE -ne 0) { throw 'Signed Xbox/UWP package build failed.' }"
+link = base[base.index('          cmake --build "$env:TPR_PKG"'):base.index(guard)].rstrip()
+retry = '''          if ($LASTEXITCODE) {
+            Write-Warning 'Retrying the final link with direct MSVC export directives; compiled game libraries are reused.'
+            cmake -S "$env:TPR_SRC\\platforms\\uwp" -B "$env:TPR_PKG" -DTP_AP_DIRECT_EXPORTS=ON
+            if ($LASTEXITCODE) { throw 'Could not configure direct native exports' }
+'''
+base = base.replace(guard, retry + link + '\n' + guard + '\n          }')
 step = '''      - name: Build the isolated Xbox Archipelago DLL and world
         shell: powershell
         run: |
@@ -81,5 +98,31 @@ end = '''      - name: Verify linked runtime and collect code outputs
           Compress-Archive -Path "$env:GITHUB_WORKSPACE\\core-results\\*" -DestinationPath $z
           gh release create "zelda-tp-ap-ci-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT" $z --draft --target $env:GITHUB_SHA --repo $env:GITHUB_REPOSITORY --title 'Zelda TP UWP Archipelago core' --notes 'Verified native code pair and matching APWorld for the combined Xbox package.'
           if ($LASTEXITCODE) { throw 'Could not retain verified runtime outputs' }
+
+      - name: Preserve the private native linker inputs when a final build fails
+        if: failure()
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $work=Join-Path $env:RUNNER_TEMP TPAP
+          $repro=Join-Path $work linkrepro
+          if (!(Test-Path $repro) -or !(Test-Path "$env:TPR_FEED\\dusklight.lib")) { exit 0 }
+          $archive=Join-Path $work 'private-native-link.7z'
+          $allowed=@('.obj','.lib','.res','.def','.rsp','.exp')
+          $files=@(Get-ChildItem $repro -Recurse -File | Where-Object { $allowed -contains $_.Extension })
+          if (!$files.Count) {
+            $files=@(Get-ChildItem $env:TPR_FEED -Recurse -File -Filter '*.lib') + @(Get-ChildItem $env:TPR_PKG -Recurse -File | Where-Object { $allowed -contains $_.Extension })
+          }
+          $files+=@(Get-Item "$work\\tp_archipelago_core.dll","$work\\tp_dusklight.apworld","$env:TPR_SRC\\platforms\\uwp\\archipelago-host.def","$env:TPR_SRC\\platforms\\uwp\\archipelago-exports.cpp")
+          $list=Join-Path $work list.txt
+          [IO.File]::WriteAllLines($list,@($files|ForEach-Object {$_.FullName}),[Text.UTF8Encoding]::new($false))
+          & 7z a -t7z -mx=1 -v650m $archive "@$list" | Out-Null
+          if ($LASTEXITCODE) { throw 'Could not capture native linker inputs' }
+          $parts=@(Get-ChildItem "$archive.*" -File | ForEach-Object {$_.FullName})
+          if (!$parts.Count) { throw 'No native checkpoint parts produced' }
+          gh release create "zelda-tp-ap-link-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT" @parts --draft --target $env:GITHUB_SHA --repo $env:GITHUB_REPOSITORY --title 'Private Twilight native linker checkpoint' --notes 'Only native linker inputs and the independently built AP module. No console media or signing keys.'
+          if ($LASTEXITCODE) { throw 'Could not retain linker checkpoint' }
 '''
 pathlib.Path(sys.argv[2]).write_text(start+base+end,encoding='utf-8')
