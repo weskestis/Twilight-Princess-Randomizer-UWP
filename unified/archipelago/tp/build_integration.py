@@ -21,7 +21,7 @@ STUB_SHA = '3fb5195f8f286944a211da96b7716368b994950f1292850d8419274452036405'
 STUB_URL = 'https://github.com/encounter/dusklight/releases/download/sdk/windows-amd64.lib'
 
 
-def import_symbols(data):
+def import_symbols(data, expected_module='dusklight.exe'):
     if not data.startswith(b'!<arch>\n'):
         raise ValueError('Expected a COFF import library')
     start = 8
@@ -37,7 +37,7 @@ def import_symbols(data):
             if machine != 0x8664:
                 raise ValueError('Expected x64 imports')
             name, dll, _ = body[20:20 + count].split(b'\0', 2)
-            if dll.lower() != b'dusklight.exe':
+            if dll.lower() != expected_module.lower().encode('ascii'):
                 raise ValueError(f'Unexpected host {dll!r}')
             result[name.decode('ascii')] = kind & 3
         start += 60 + size + size % 2
@@ -64,9 +64,14 @@ def sdk(work):
     content = stub.read_bytes()
     if hashlib.sha256(content).hexdigest() != STUB_SHA:
         raise RuntimeError('Unrecognized Dusklight SDK stub')
-    def_file(work / 'host-stub.def', import_symbols(content), HOST_NAME)
-    subprocess.run(['lib.exe', '/nologo', '/machine:x64', '/def:' + str(work / 'host-stub.def'),
+    exports = import_symbols(content)
+    def_file(work / 'host-stub.def', exports, HOST_NAME)
+    lld = shutil.which('lld-link.exe') or r'C:\Program Files\LLVM\bin\lld-link.exe'
+    subprocess.run([lld, '/lib', '/nologo', '/machine:x64', '/def:' + str(work / 'host-stub.def'),
                     '/out:' + str(work / 'host-stub.lib')], check=True)
+    rebuilt = import_symbols((work / 'host-stub.lib').read_bytes(), HOST_NAME)
+    if rebuilt != exports:
+        raise RuntimeError('The host import library changed the Dusklight SDK symbol contract')
 
 
 def edit_once(path, before, after):

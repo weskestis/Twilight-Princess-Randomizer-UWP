@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: xbox-755-release-${{ github.ref }}
+  group: zelda-tp-archipelago-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -16,7 +16,7 @@ jobs:
     name: Xbox UWP x64 package
     runs-on: windows-2022
     permissions:
-      contents: read
+      contents: write
     timeout-minutes: 240
     env:
       PYTHONUTF8: "1"
@@ -6998,8 +6998,22 @@ jobs:
           if ($LASTEXITCODE) { throw 'AP module/host export verification failed' }
 
       - name: Retain only the verified code and AP world
+        id: artifact
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: zelda-tp-ap-native-x64
           path: core-results/
           retention-days: 5
+
+      - name: Preserve the verified code in a draft if Actions storage is full
+        if: steps.artifact.outcome == 'failure'
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $z = Join-Path $env:GITHUB_WORKSPACE 'tp-ap-native-x64.zip'
+          Compress-Archive -Path "$env:GITHUB_WORKSPACE\core-results\*" -DestinationPath $z
+          gh release create "zelda-tp-ap-ci-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT" $z --draft --target $env:GITHUB_SHA --repo $env:GITHUB_REPOSITORY --title 'Zelda TP UWP Archipelago core' --notes 'Verified native code pair and matching APWorld for the combined Xbox package.'
+          if ($LASTEXITCODE) { throw 'Could not retain verified runtime outputs' }
