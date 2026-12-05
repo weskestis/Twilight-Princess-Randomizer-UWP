@@ -22,9 +22,9 @@ $store = Get-ChildItem "$env:VCToolsInstallDir\lib" -Recurse -File -Filter 'msvc
     $_.DirectoryName -match 'x64' -and [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($_.FullName)).Contains('MSVCP140_APP.dll')
 } | Select-Object -First 1 -ExpandProperty DirectoryName
 if (!$store) { throw "Microsoft x64 Store C++ runtime missing" }
-# Start the linker with the Store runtime directory. The MSVC build environment
-# provides the remaining Windows SDK libraries, host tools and compiler headers.
-$env:LIB="$store;$env:LIB"
+# Apply the Store import libraries only when linking the game module. CMake
+# probes and build-time embedding helpers execute as ordinary host programs.
+Add-Content "$src\CMakeLists.txt" 'target_link_directories(archipelago BEFORE PRIVATE "${TP_AP_STORE_CRT}")'
 $tool = Join-Path $work 'xbox-options.cmake'
 @'
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreadedDLL" CACHE STRING "")
@@ -32,7 +32,7 @@ set(CMAKE_C_FLAGS_INIT "/D_WIN32_WINNT=0x0A00 /DWINAPI_FAMILY=WINAPI_FAMILY_APP"
 set(CMAKE_CXX_FLAGS_INIT "/bigobj /EHsc /D_WIN32_WINNT=0x0A00 /DWINAPI_FAMILY=WINAPI_FAMILY_APP")
 set(CMAKE_MODULE_LINKER_FLAGS_INIT "/APPCONTAINER /DYNAMICBASE /NXCOMPAT windowsapp.lib")
 '@ | Set-Content $tool -Encoding ascii
-cmake -S $src -B "$work\build" -G Ninja "-DCMAKE_TOOLCHAIN_FILE=$tool" "-DDUSKLIGHT_DIR=$sdk" "-DDUSK_GAME_EXE=$work\host-stub.lib" -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_SCAN_FOR_MODULES=OFF
+cmake -S $src -B "$work\build" -G Ninja "-DCMAKE_TOOLCHAIN_FILE=$tool" "-DTP_AP_STORE_CRT=$store" "-DDUSKLIGHT_DIR=$sdk" "-DDUSK_GAME_EXE=$work\host-stub.lib" -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_SCAN_FOR_MODULES=OFF
 checked
 cmake --build "$work\build" --target archipelago --parallel 4
 checked
