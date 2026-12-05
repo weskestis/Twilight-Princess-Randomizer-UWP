@@ -169,6 +169,16 @@ def host(root, module, mod_source, work):
         }
 '''
     edit_once(source, end, code + end)
+    prelaunch = root / 'src/dusk/ui/prelaunch.cpp'
+    shutil.copyfile(Path(__file__).with_name('HubMode.h'), prelaunch.with_name('HubMode.h'))
+    edit_once(prelaunch, '#include "prelaunch.hpp"', '#include "prelaunch.hpp"\n#include "HubMode.h"')
+    anchor = '        pendingGameModeId = &mPendingGameModeId;'
+    edit_once(prelaunch, anchor, anchor + '''
+        const auto& registered = gamemode::getGameModeManager().getRegisteredGameModes();
+        if (auto selected = zelda_hub::takeMode(dusk::ConfigPath, registered)) {
+            mPendingGameModeId = *selected;
+            startup_guard::stage(fmt::format("prelaunch.hub-mode:{}", *selected));
+        }''')
     print(f'Configured the packaged TP gameplay module and {len(host_imports)} game exports')
 
 

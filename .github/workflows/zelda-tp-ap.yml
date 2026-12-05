@@ -1,7 +1,7 @@
-name: Verify Zelda TP native Archipelago gameplay core
+name: Verify Twilight direct game modes and Archipelago startup
 on:
   push:
-    branches: [codex/zelda-uwp-ap-tp]
+    branches: [codex/zelda-twilight-native-modes]
   workflow_dispatch:
 
 permissions:

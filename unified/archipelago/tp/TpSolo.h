@@ -24,9 +24,26 @@ inline bool validHash(const std::string& hash) {
 inline fs::path folder() {
     return fs::path{winrt::Windows::Storage::ApplicationData::Current().LocalFolder().Path().c_str()} / L"Archipelago";
 }
-inline void newSave(std::string& server, std::string& name, std::string& password) {
+inline void newSave(std::string& server, std::string& name, std::string& password, std::string& expectedSeed) {
+    expectedSeed.clear();
     auto path = folder() / L"tp-solo.json";
-    if (!fs::exists(path)) return;
+    if (!fs::exists(path)) {
+        const auto online = folder() / L"tp-online-launch.json";
+        if (!fs::exists(online)) return;
+        const auto raw = zelda::ap::solo::readFile(online, 65536);
+        if (!fs::remove(online)) return;
+        const auto profile = Json::parse(raw);
+        auto address = profile.at("url").get<std::string>();
+        auto slot = profile.at("name").get<std::string>();
+        if (!profile.value("enabled", false) || slot.empty() ||
+            (address.rfind("ws://", 0) != 0 && address.rfind("wss://", 0) != 0))
+            throw std::runtime_error("Twilight online launch profile is invalid");
+        expectedSeed = profile.value("expectedSeed", std::string{});
+        password = profile.value("password", std::string{});
+        server = std::move(address);
+        name = std::move(slot);
+        return;
+    }
     auto settings = Json::parse(zelda::ap::solo::readFile(path,65536));
     std::string address = settings.at("url");
     if (!settings.value("enabled", false) || address.rfind("solo://",0) != 0 || !validHash(address.substr(7))) {
@@ -39,6 +56,7 @@ inline void newSave(std::string& server, std::string& name, std::string& passwor
     server = "ws://zelda-solo/" + digest;
     name = settings.at("name").get<std::string>();
     password.clear();
+    expectedSeed = settings.at("expectedSeed").get<std::string>();
 }
 #endif
 
