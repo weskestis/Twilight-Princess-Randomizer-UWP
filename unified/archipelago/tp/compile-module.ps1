@@ -29,12 +29,12 @@ $tool = Join-Path $work 'xbox-options.cmake'
 @'
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreadedDLL" CACHE STRING "")
 set(CMAKE_C_FLAGS_INIT "/D_WIN32_WINNT=0x0A00 /DWINAPI_FAMILY=WINAPI_FAMILY_APP")
-set(CMAKE_CXX_FLAGS_INIT "/bigobj /EHsc /D_WIN32_WINNT=0x0A00 /DWINAPI_FAMILY=WINAPI_FAMILY_APP")
+set(CMAKE_CXX_FLAGS_INIT "/bigobj /EHsc /Zc:__cplusplus /D_WIN32_WINNT=0x0A00 /DWINAPI_FAMILY=WINAPI_FAMILY_APP")
 set(CMAKE_MODULE_LINKER_FLAGS_INIT "/APPCONTAINER /DYNAMICBASE /NXCOMPAT windowsapp.lib")
 '@ | Set-Content $tool -Encoding ascii
 cmake -S $src -B "$work\build" -G Ninja "-DCMAKE_TOOLCHAIN_FILE=$tool" "-DTP_AP_STORE_CRT=$store" "-DDUSKLIGHT_DIR=$sdk" "-DDUSK_GAME_EXE=$work\host-stub.lib" -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_SCAN_FOR_MODULES=OFF
 checked
-cmake --build "$work\build" --target archipelago --parallel 4
+cmake --build "$work\build" --target archipelago --parallel 4 -- -k 0
 checked
 $dll = Get-ChildItem "$work\build" -Recurse -File -Filter archipelago.dll | Select-Object -First 1
 if (!$dll) { throw 'Archipelago module was not linked' }
