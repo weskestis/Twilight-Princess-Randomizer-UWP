@@ -116,7 +116,17 @@ def host(root, module, mod_source, work):
     anchor = 'inline constexpr AdditionalPortVersion AdditionalPorts[] = {'
     edit_once(gate, anchor, anchor + '\n    {"' + PORT_ID + '", "1.9.0"},')
     source = root / 'src/dusk/mods/loader/natives.cpp'
-    edit_once(source, '#include "natives.hpp"', '#include "natives.hpp"\n#include <windows.h>')
+    edit_once(source, '#include "natives.hpp"', '''#include "natives.hpp"
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#ifdef min
+#undef min
+#endif
+#ifdef max
+#undef max
+#endif''')
     end = '    } else {\n        return false;\n    }\n    if (!parse_meta(*native, mod))'
     code = '''    } else if (mod.metadata.id == "com.noahsmaximum.dusklight_archipelago") {
         // A fixed installed package path also keeps both randomizer DLL namespaces isolated.

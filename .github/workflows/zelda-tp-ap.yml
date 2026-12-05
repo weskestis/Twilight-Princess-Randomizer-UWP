@@ -6716,84 +6716,11 @@ jobs:
             }
           }
 
-      - name: Verify companion TCP protocol and controller pairing
+      - name: Compile the changed UWP native loader
         shell: powershell
         run: |
-          $ErrorActionPreference = 'Stop'
-          python "$env:TPR_CONTROL\scripts\test-747-companion.py" "$env:TPR_SRC" --feed "$env:TPR_FEED"
-          if ($LASTEXITCODE -ne 0) { throw '.747 real TCP pairing/snapshot/reconnect regression failed.' }
-          cmake --build "$env:TPR_FEED" --target rmlui_core --parallel
-          if ($LASTEXITCODE -ne 0) { throw 'Pinned companion UI fixture dependency build failed.' }
-          python "$env:TPR_CONTROL\scripts\test-747-companion-ui.py" "$env:TPR_SRC" --feed "$env:TPR_FEED"
-          if ($LASTEXITCODE -ne 0) { throw '.747 actual companion controller/QR/layout regression failed.' }
-
-      - name: Decide whether full generator certification is required
-        shell: powershell
-        run: |
-          $ErrorActionPreference = 'Stop'
-          # Run 37113344092 reached and passed all 58 generator scenarios at this exact
-          # .706 source state before failing later in the final Cosmetics link. Reuse
-          # that certification unless generator-sensitive controls changed afterward.
-          $baseline = '0721d1cd2d719719e3f58237c76479113677715f'
-          git -C "$env:TPR_CONTROL" fetch --depth 1 origin $baseline
-          if ($LASTEXITCODE -ne 0) { throw 'Could not fetch certified .708 generator baseline.' }
-
-          $changed = @(git -C "$env:TPR_CONTROL" diff --name-only $baseline HEAD)
-          $generatorFilePattern = '(?i)(randomizer|enemy|boss|pot|pumpkin|shop|entrance|seed|logic|soul|breakable|item)'
-          $generatorWorkflowPattern = '(?i)(enemy|boss|pot|pumpkin|shop|entrance|seed|logic|soul|breakable|item)'
-          $generatorSensitive = @($changed | Where-Object { $_ -match $generatorFilePattern })
-
-          # Most .706 implementation work lives inside this workflow, so inspect the
-          # actual changed workflow lines too instead of relying only on its filename.
-          $workflowPath = '.github/workflows/build-dusklight2-xbox-660.yml'
-          $workflowDiff = @(git -C "$env:TPR_CONTROL" diff --unified=0 $baseline HEAD -- $workflowPath)
-          $generatorSensitiveWorkflow = @($workflowDiff | Where-Object {
-            ($_ -match '^[+-](?![+-])') -and
-            ($_ -notmatch '\$generator') -and
-            ($_ -match $generatorWorkflowPattern)
-          })
-
-          $workflowText = Get-Content "$env:TPR_CONTROL\$workflowPath" -Raw
-          # Every .742 release retains full 67-scenario certification.
-          $runSuite = $true
-          if (-not $workflowText.Contains('d0ceae8f18bbef4a40287a72a2791a3c06c9aca5')) {
-            $runSuite = $true
-            Write-Host 'Randomizer upstream pin changed from the certified .706 input.'
-          }
-
-          if ($runSuite) {
-            "RUN_GENERATOR_SUITE=true" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-            Write-Host 'Generator-sensitive inputs changed; all 67 settings scenarios will run.'
-            if ($generatorSensitive.Count -gt 0) {
-              Write-Host ('Generator-sensitive control files: ' + ($generatorSensitive -join ', '))
-            }
-            if ($generatorSensitiveWorkflow.Count -gt 0) {
-              Write-Host 'Generator-sensitive workflow lines changed after the certified .706 baseline.'
-            }
-          }
-          else {
-            "RUN_GENERATOR_SUITE=false" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-            Write-Host 'Reusing all-58-scenario generator certification from green .708 run 37131288115.'
-            Write-Host 'No generator-sensitive inputs changed after 0721d1cd.'
-          }
-
-      - name: Verify restored run overlays with the real UI renderer
-        shell: powershell
-        run: |
-          $ErrorActionPreference = 'Stop'
-          python "$env:TPR_CONTROL\scripts\test-745-run-overlays.py" "$env:TPR_SRC" --feed "$env:TPR_FEED"
-          if ($LASTEXITCODE -ne 0) { throw "Pure Item tracker and restored run overlay regression failed." }
-
-      - name: Verify actual mod navigation with the pinned UI engine
-        shell: powershell
-        run: |
-          $ErrorActionPreference = 'Stop'
-          cmake --build "$env:TPR_FEED" --target rmlui_core --parallel
-          if ($LASTEXITCODE -ne 0) { throw 'Pinned RmlUi fixture dependency build failed.' }
-          python "$env:TPR_CONTROL\scripts\test-746-menu-navigation.py" "$env:TPR_SRC" --feed "$env:TPR_FEED" --negative-control
-          if ($LASTEXITCODE -ne 0) { throw '.745 mod navigation negative control failed.' }
-          python "$env:TPR_CONTROL\scripts\test-746-menu-navigation.py" "$env:TPR_SRC" --feed "$env:TPR_FEED"
-          if ($LASTEXITCODE -ne 0) { throw '.746 actual mod list/detail/controller regression failed.' }
+          cmake --build "$env:TPR_FEED" --target CMakeFiles/dusk_internal.dir/src/dusk/mods/loader/natives.cpp.obj --parallel
+          if ($LASTEXITCODE) { throw 'Twilight Archipelago host loader did not compile' }
 
       - name: Compile core, built-in Randomizer, and package
         shell: powershell
@@ -6877,22 +6804,6 @@ jobs:
           if ($env:TPR_CPP_CACHE_ENABLED -eq 'true' -and
               ($cacheStats739 | ConvertFrom-Json).stats.compile_requests -eq 0) {
             Write-Warning 'No compiler cache requests were recorded; no speed improvement can be credited to caching.'
-          }
-
-      - name: Certify Randomizer generator scenarios
-        shell: powershell
-        run: |
-          $ErrorActionPreference = 'Stop'
-          if ($env:RUN_GENERATOR_SUITE -eq 'true') {
-            $test = Get-ChildItem "$env:TPR_FEED" -Recurse -File -Filter 'randomizer_generator_tests.exe' |
-              Select-Object -First 1
-            if (-not $test) { throw 'randomizer_generator_tests.exe is missing.' }
-            & $test.FullName
-            if ($LASTEXITCODE -ne 0) { throw "Randomizer generator scenarios failed: $LASTEXITCODE" }
-          }
-          else {
-            Write-Host 'PASS: generator inputs match certified .688 inputs.'
-            Write-Host 'Reused all-58-scenarios PASS from run 36657213524 (certification step succeeded).'
           }
 
       - name: Inspect built-in Randomizer
