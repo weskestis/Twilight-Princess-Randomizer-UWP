@@ -1,4 +1,5 @@
 #include <windows.h>
+#include <winrt/Windows.Foundation.h>
 #include <winrt/Windows.ApplicationModel.Activation.h>
 #include <winrt/Windows.ApplicationModel.Core.h>
 #include <winrt/Windows.UI.Core.h>
@@ -80,8 +81,8 @@ struct View : implements<View,IFrameworkView> {
             window.Activate();
             auto local=fs::path(Windows::Storage::ApplicationData::Current().LocalFolder().Path().c_str());
             try { prove(local); }
-            catch (const std::exception& e) {put(local/"failure.txt",e.what());}
             catch (const hresult_error& e) {put(local/"failure.txt",to_string(e.message()));}
+            catch (const std::exception& e) {put(local/"failure.txt",e.what());}
             done=true;
         });
     }
