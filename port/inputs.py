@@ -11,7 +11,7 @@ def compiler():
 def snapshot(items):
     records={}
     skip={'.git','node_modules'}
-    for base in ['cr','sdk']:
+    for base in ['cr','sdk','crgen','native','full']:
         for parent,dirs,files in os.walk(base):
             dirs[:]=[d for d in dirs if d not in skip]
             for name in files:

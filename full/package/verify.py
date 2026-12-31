@@ -39,7 +39,7 @@ if __name__=='__main__':
         exe=z.read('CourageReborn.exe')
         for marker in (b"Randomizer save %u",b"Loaded %zu named rewards",b"Generate and play",b"Dusklight tracker ready",b"Prepared %zu flow nodes"):
             check(marker in exe,'Missing native module '+str(marker))
-        check(i.get("Version")=="0.3.5.0","Wrong update version")
+        check(i.get("Version")=="0.3.6.0","Wrong update version")
         for forbidden in [b"QA generating world",b"QA tick",b"QA reached",b"QA PASS"]:
             check(forbidden not in exe, 'Instrumented build cannot ship')
         app,=m.findall(".//{*}Application")
@@ -49,6 +49,9 @@ if __name__=='__main__':
         allowed={'CourageReborn.exe' ,'SDL3.dll','AppxManifest.xml','AppxSignature.p7x',
                  'AppxBlockMap.xml','[Content_Types].xml','SDL3-LICENSE.txt','Courage-Reborn-LICENSE.md',
                  'Assets/Tile.png','Assets/Store.png','Assets/Icon.png','Assets/Splash.png','AppxMetadata/CodeIntegrity.cat'}
+        from overlay import FILES, SHADERS, check_overlay
+        check_overlay(z.read)
+        allowed.update(FILES|SHADERS)
         for name in z.namelist():
             check(name in allowed or name.startswith('Notices/') and '/' not in name[8:] and 'license' in name.lower() or
                   name.startswith('Notices/') and '/' not in name[8:] and ('notice' in name.lower() or 'copying' in name.lower()), 'Unexpected package file '+name)

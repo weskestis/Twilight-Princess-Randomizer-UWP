@@ -20,8 +20,8 @@ seen=set()
 with open('build-report.txt','w',encoding='utf8') as report:
  for line in p.stdout:
     report.write(line)
-    if re.match(r'^\[\d*00/',line): print(line[:144],flush=True)
-    if re.search(r'error [A-Z]|ninja:|unresolved external|LNK\d+:',line,re.I):
+    if re.match(r'^\[\d*00/',line) or re.search(r'FAILED:|^error|^fatal|^bun |^vite |^creact:|^CMake Error|^TypeError|^SyntaxError|^\[.*\] Linking',line,re.I): print(line[:144],flush=True)
+    if re.search(r'error [A-Z]|: error:|ninja:|unresolved external|LNK\d+:',line,re.I):
         msg=re.sub(r'(^.*[\\/])([^\\/]+\(\d+.*error [A-Z])',r'\2',line)
         if msg not in seen and len(seen)<320: print(msg.rstrip()[:340],flush=True)
         seen.add(msg)

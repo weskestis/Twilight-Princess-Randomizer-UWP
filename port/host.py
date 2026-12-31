@@ -33,8 +33,8 @@ shutil.copyfile(host / 'storage.cpp', headers / 'storage.cpp')
 shutil.copyfile(host / 'platform_uwp.cpp', src / 'src/platform/impl/platform_uwp.cpp')
 with (src / 'cmake/modules/port.cmake').open('a', encoding='utf-8') as f:
     f.write(r"""
-if(NOT WINDOWS_STORE OR CR_UI_CREACT OR PC_MOD)
-    message(FATAL_ERROR "UWP host requires WindowsStore and disabled desktop overlay and code mods")
+if(NOT WINDOWS_STORE OR NOT CR_UI_CREACT OR PC_MOD)
+    message(FATAL_ERROR "UWP host requires WindowsStore with Creact enabled and desktop code mods disabled")
 endif()
 # Reuse the shared SDL platform, game input and original game menus. No
 # command-line parser, desktop file picker, Win32 exception or process APIs.
@@ -138,7 +138,7 @@ edit(main, '        Config::input.resetDefaults();', '''        Config::input.re
         Config::display.window_mode.value = WindowMode::FULLSCREEN;
         Config::display.vsync.value = true;
         Config::display.backend.value = BackendChoice::SDL3_GPU;
-        Config::game.creact_mode.value = CREACT_DISABLED;''')
+        Config::game.creact_mode.value = CREACT_BOOT_SKIP;''')
 span(main, '    if (config.backend.empty()) {', '    std::string shader_cache = ',
      '''    config.backend = "sdl3gpu";
     if (!mountUserDisc(config.disc_location)) {

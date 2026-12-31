@@ -1,7 +1,7 @@
 $ErrorActionPreference='Stop'
 & ./port/layout.ps1
 $manifest=Get-Content port/AppxManifest.xml -Raw
-$manifest=$manifest.Replace('0.1.0.0','0.3.5.0').Replace('Courage Reborn for Xbox Dev Mode','Courage Reborn with the Dusklight Randomizer mod')
+$manifest=$manifest.Replace('0.1.0.0','0.3.6.0').Replace('Courage Reborn for Xbox Dev Mode','Courage Reborn with the Dusklight Randomizer mod')
 Set-Content layout/AppxManifest.xml -Value $manifest -Encoding utf8
 Copy-Item crgen/revisions.txt layout/Notices/Generator-NOTICE.txt
 $imports=dumpbin /imports b/CourageReborn.exe | Out-String
@@ -14,3 +14,5 @@ Get-ChildItem -Path crgen -Directory | ForEach-Object {
         Copy-Item $_.FullName (Join-Path 'layout/Notices' ("Generator-"+$component+'-'+$_.Name))
     }
 }
+python full/package/overlay.py
+if ($LASTEXITCODE) {throw 'Could not stage the native menu and shaders'}
