@@ -61,7 +61,7 @@ void cr_file_select_status(bool ready) {
     scene = 'src/d/d_s_name.cpp'
     anchor = 's32 dScnName_c::create() {'
     edit(scene, anchor, 'extern void cr_file_select_status(bool);\n' + anchor)
-    anchor = '        dFs_c = new dFile_select_c(resInfo->getArchive());'
+    anchor = '        dFs_c->_create();'
     edit(scene, anchor, '        cr_file_select_status(false);\n' + anchor)
     anchor = '        mProc = dScnName_PROC_FileSelectOpen;'
     edit(scene, anchor, anchor+'\n        cr_file_select_status(true);')
