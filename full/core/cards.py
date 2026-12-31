@@ -173,6 +173,17 @@ bool cr_reprobe_card(bool exists) noexcept {
                      '''            memcpy(i_buffer, &mData[i_position], i_size);
             if (i_position == 0 && i_size == sizeof(mData)) cr_need_card_load = false;
             mCardState = CARD_STATE_READY_e;''')
+    native = replace(native, '''        if (ret == CARD_RESULT_READY || ret == CARD_RESULT_EXIST) {''',
+                     '''        // Another file may appear while the creation prompt is open.
+        // Never initialize a GCI that wasn't created by this operation.
+        if (ret == CARD_RESULT_EXIST) {
+            cr_need_card_load = true;
+            mCardState = CARD_STATE_FATAL_ERROR_e;
+            field_0x1fc8 = 1;
+            return;
+        }
+        if (ret == CARD_RESULT_READY) {
+            CARDClose(&file); // Release Rainfall's creation handle before CARD_OPEN.''')
     native = replace(native, '''    memcpy(&mData[i_position], i_buffer, i_size);
     store();''', '''    if (cr_need_card_load) {
         mCardState = CARD_STATE_FATAL_ERROR_e;

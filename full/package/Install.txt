@@ -1,4 +1,4 @@
-Courage Reborn 0.3.7.0 for Xbox Dev Mode
+Courage Reborn 0.3.7.1 for Xbox Dev Mode
 Unofficial port of Twilit Realm Randomizer 1.0.6 from Dusklight 2.0.4
 
 Before you install
@@ -33,7 +33,7 @@ randomizer is part of this version. Do not install the old 0.1.0 CRM.
 8. For saves from 0.3.6.3 and earlier, keep your folders in place. Press Y
    on the three quest logs and choose the earlier seed or save card. Open
    its original slot. Y and Main quest logs takes you back to the main card.
-   Use a saved seed starts a NEW file with the selected rules.
+   The option "Use a saved seed" starts a NEW file with the selected rules.
 9. Return to Title to switch files. View opens the in-game PC overlay.
 
 Storage

@@ -2,9 +2,9 @@
 
 This experimental x64 UWP port of [Courage Reborn 1.0.0](https://github.com/Linifadomra/Courage-Reborn/releases/tag/1.0.0) includes an adaptation of [Twilit Realm Randomizer 1.0.6](https://github.com/TwilitRealm/dusklight-randomizer/tree/1f24e81303536db4b77f49d057a8ec1f11162000) from Dusklight 2.0.4. The randomizer runs inside Courage Reborn. This is an unofficial port.
 
-The [0.3.7.0 prerelease](https://github.com/weskestis/Twilight-Princess-Randomizer-UWP/releases/tag/courage-reborn-xbox-0.3.7.0) contains the installer, x64 VCLibs dependency and setup instructions. It requires your own US GameCube disc image. No disc image or extracted game files are included.
+The [0.3.7.1 prerelease](https://github.com/weskestis/Twilight-Princess-Randomizer-UWP/releases/tag/courage-reborn-xbox-0.3.7.1) contains the installer, x64 VCLibs dependency and setup instructions. It requires your own US GameCube disc image. No disc image or extracted game files are included.
 
-**Back up LocalState before installing.** Update in place. The 0.3.7.0 build includes the [GCESFA archive name fix](https://github.com/Linifadomra/gcesfa/pull/57) for the crash when entering file selection. Keep saves from 0.3.4.0. Start a new randomized file if upgrading from an older build. Versions before 0.3.4.0 could set incorrect door, chest and scene flags when creating a file. The fix does not repair those flags in existing saves.
+**Back up LocalState before installing.** Update in place. The 0.3.7.1 build includes the [GCESFA archive name fix](https://github.com/Linifadomra/gcesfa/pull/57) for the crash when entering file selection. Keep saves from 0.3.4.0. Start a new randomized file if upgrading from an older build. Versions before 0.3.4.0 could set incorrect door, chest and scene flags when creating a file. The fix does not repair those flags in existing saves.
 
 ## Play
 

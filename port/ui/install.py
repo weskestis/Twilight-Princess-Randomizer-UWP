@@ -67,7 +67,7 @@ private:
                 {"done", 0}, {"total", 0}, {"error", ""}};
     }
     static Json updates(const Json &) {
-        return {{"phase", "idle"}, {"current", "0.3.7.0"}, {"canInstall", false},
+        return {{"phase", "idle"}, {"current", "0.3.7.1"}, {"canInstall", false},
                 {"latest", nullptr}, {"updated", nullptr}, {"releases", Json::array()},
                 {"error", ""}, {"received", 0}, {"total", 0}};
     }
@@ -76,7 +76,7 @@ private:
                 {"folder", ""}, {"progress", 0}, {"crash", nullptr}};
     }
     static Json facts(const Json &) {
-        return {{"available", false}, {"version", "0.3.7.0"}, {"system", "Xbox"},
+        return {{"available", false}, {"version", "0.3.7.1"}, {"system", "Xbox"},
                 {"memory", ""}, {"graphics", "D3D12"}, {"place", ""}, {"mods", 0},
                 {"screenshot", nullptr}};
     }
