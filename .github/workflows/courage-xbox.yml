@@ -1,0 +1,132 @@
+name: Courage Reborn 0.3.4.0 for Xbox
+on:
+  push:
+    branches: [courage-reborn-xbox]
+    paths: ['.github/workflows/courage-xbox.yml', 'port/**', 'native/**', 'full/**']
+permissions:
+  contents: read
+concurrency:
+  group: courage-reborn-xbox-0340
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.repository == 'weskestis/Twilight-Princess-Randomizer-UWP' && !github.event.repository.private
+    runs-on: windows-2022
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: D:/cx
+    steps:
+      - name: Load the public build source
+        working-directory: ${{ runner.temp }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = Join-Path $env:RUNNER_TEMP "source.zip"
+          $unpack = Join-Path $env:RUNNER_TEMP "source"
+          $headers = @{ Authorization = "Bearer $env:GH_TOKEN"; Accept = "application/vnd.github+json" }
+          Invoke-WebRequest -Uri "https://api.github.com/repos/$env:GITHUB_REPOSITORY/zipball/$env:GITHUB_SHA" -Headers $headers -OutFile $zip
+          Expand-Archive -LiteralPath $zip -DestinationPath $unpack
+          $source = @(Get-ChildItem -LiteralPath $unpack -Directory)
+          if ($source.Count -ne 1) { throw "Unexpected source archive layout." }
+          Move-Item -LiteralPath $source[0].FullName -Destination D:/cx
+      - name: Prepare Courage Reborn, SDL and the pinned randomizer
+        run: |
+          ./port/fetch.ps1
+          python full/core/stage.py --root D:/cx
+          if ($LASTEXITCODE) { throw 'Source preparation failed' }
+      - name: Compile and check console shaders
+        shell: cmd
+        run: |
+          call port\env.cmd || exit /b 1
+          call port\test_shaders.cmd
+      - name: Build UWP SDL
+        shell: cmd
+        run: call port\make.cmd
+      - name: Configure Courage Reborn and the randomizer
+        shell: cmd
+        run: call port\make.cmd game
+      - name: Build the x64 Windows Store executable
+        shell: cmd
+        run: |
+          call port\env.cmd || exit /b 1
+          python full\core\incremental.py
+      - name: Check runtime imports and prepare the layout
+        shell: cmd
+        run: |
+          call port\env.cmd || exit /b 1
+          pwsh -NoProfile -File full\package\stage.ps1
+      - name: Sign and verify the clean package
+        run: |
+          ./full/package/package.ps1
+          python full/package/zipkit.py
+          if ($LASTEXITCODE) { throw 'Clean package verification failed' }
+          Get-FileHash output/* -Algorithm SHA256 | Format-List Hash,Path
+      - name: Save only the three verified downloads
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: courage-reborn-0340
+          path: |
+            D:/cx/output/CourageReborn_0.3.4.0_x64.msix
+            D:/cx/output/Microsoft.VCLibs.x64.14.00.appx
+            D:/cx/output/CourageReborn-0.3.4.0-Xbox.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 5
+  publish:
+    needs: build
+    if: github.repository == 'weskestis/Twilight-Princess-Randomizer-UWP' && github.ref == 'refs/heads/courage-reborn-xbox'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: courage-reborn-0340
+          path: output
+      - name: Verify the release and publish the Xbox prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: courage-reborn-xbox-0.3.4.0
+        run: |
+          set -euo pipefail
+          cd output
+          app=CourageReborn_0.3.4.0_x64.msix
+          lib=Microsoft.VCLibs.x64.14.00.appx
+          kit=CourageReborn-0.3.4.0-Xbox.zip
+          test "$(gh api "repos/$GH_REPO" --jq .private)" = false
+          diff <(printf '%s\n' "$app" "$lib" Install.txt SHA256.txt | sort) <(unzip -Z1 "$kit" | sort)
+          unzip -p "$kit" "$app" | cmp - "$app"
+          unzip -p "$kit" "$lib" | cmp - "$lib"
+          unzip -p "$kit" Install.txt > Install.txt
+          unzip -p "$kit" SHA256.txt | sha256sum --check --strict
+          sha256sum "$app" "$lib" "$kit" > ../hashes
+          {
+            echo 'Unofficial Xbox Dev Mode port with Twilit Realm Randomizer 1.0.6. Requires your own US GameCube disc image. No disc image or extracted game files are included.'
+            echo
+            echo '**Back up LocalState and start a new randomized file.** Update in place to preserve your saves. The corrected start flags only apply to new files.'
+            echo
+            echo 'Install the MSIX with the x64 VCLibs APPX as its dependency. The ZIP includes both files, instructions and checksums. This experimental build has not been tested through a full Xbox playthrough.'
+            echo
+            echo "[Installation and controls](https://github.com/$GH_REPO/blob/$GITHUB_SHA/full/package/Install.txt)"
+            echo
+            echo '### SHA-256'
+            echo
+            sed 's/^/    /' ../hashes
+          } > ../notes.md
+          gh release create "$TAG" "$app" "$lib" "$kit" --target "$GITHUB_SHA" --draft --prerelease --latest=false --title "Courage Reborn 0.3.4.0 for Xbox with Randomizer 1.0.6" --notes-file ../notes.md
+          gh api "repos/$GH_REPO/releases?per_page=50" | jq -e --arg sha "$GITHUB_SHA" --arg tag "$TAG" '.[] | select(.draft and .target_commitish==$sha and .tag_name==$tag and (.assets|length)==3)' > ../draft.json
+          mkdir ../download
+          for file in "$app" "$lib" "$kit"; do
+            asset=$(jq -er --arg file "$file" '.assets[]|select(.name==$file and .state=="uploaded")|.id' ../draft.json)
+            [[ "$asset" =~ ^[0-9]+$ ]]
+            gh api -H 'Accept: application/octet-stream' "repos/$GH_REPO/releases/assets/$asset" > "../download/$file"
+          done
+          (cd ../download && sha256sum --check ../hashes)
+          draft=$(jq -er '.id' ../draft.json)
+          gh api -X PATCH "repos/$GH_REPO/releases/$draft" -F draft=false -F prerelease=true -f make_latest=false --jq .html_url

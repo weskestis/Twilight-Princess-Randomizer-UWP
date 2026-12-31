@@ -1,1 +1,21 @@
-# Twilight-Princess-Randomizer-UWP
+# Courage Reborn for Xbox Dev Mode
+
+This experimental x64 UWP port of [Courage Reborn 1.0.0](https://github.com/Linifadomra/Courage-Reborn/releases/tag/1.0.0) includes an adaptation of [Twilit Realm Randomizer 1.0.6](https://github.com/TwilitRealm/dusklight-randomizer/tree/1f24e81303536db4b77f49d057a8ec1f11162000) from Dusklight 2.0.4. The randomizer runs inside Courage Reborn. This is an unofficial port.
+
+The [0.3.4.0 prerelease](https://github.com/weskestis/Twilight-Princess-Randomizer-UWP/releases/tag/courage-reborn-xbox-0.3.4.0) contains the installer, x64 VCLibs dependency and setup instructions. It requires your own US GameCube disc image. No disc image or extracted game files are included.
+
+**Back up LocalState before installing.** Update in place and start a new randomized file. Earlier builds could set incorrect door, chest and scene flags when creating a file. The fix does not repair those flags in existing saves.
+
+## Play
+
+1. Use Xbox Device Portal to install the MSIX and select the APPX as its dependency. Set the app type to Game in Dev Home.
+2. Place your own disc image under the app's LocalState/Games directory. If you already imported it, leave it in place.
+3. Hold Y at launch for the randomizer or X for ordinary play. Press Menu to generate a world. Click both sticks together during gameplay for the tracker.
+
+See [the full installation guide](full/package/Install.txt) for seed selection, progression rules, backups and controls. The release has not been tested through a complete Xbox playthrough.
+
+## Build
+
+The [Windows workflow](.github/workflows/courage-xbox.yml) fetches pinned upstream sources and builds the port in D:/cx with the Visual Studio 2022 Windows Store toolchain. It tests generated shaders, validates the x64 AppContainer, checks the signature and dependency, and limits the installer to an explicit set of files. A separate job takes only the clean release artifacts. No disc image is needed for compilation.
+
+The [host port](port), [randomizer integration](full) and [generator setup](native/live) live on this branch. Upstream notices are included in the package. The settings menu, save handling, controller tracker and game callbacks are adapted for this port. Generated layouts can differ from the original desktop version.

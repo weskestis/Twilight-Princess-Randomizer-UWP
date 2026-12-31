@@ -1,0 +1,65 @@
+Courage Reborn 0.3.4.0 for Xbox Dev Mode
+Unofficial port of Twilit Realm Randomizer 1.0.6 from Dusklight 2.0.4
+
+Before you install
+Back up your entire LocalState folder in Device Portal, including both saves
+and DusklightCR. Update Courage Reborn in place.
+Uninstalling can erase both the disc you uploaded and your saves. The native
+randomizer is part of this version. Do not install the old 0.1.0 CRM.
+
+1. From your phone, use Xbox Device Portal to install the MSIX with the x64
+   VCLibs APPX as its dependency. In Dev Home set the app type to Game.
+2. If you already have a GameCube ISO in this app, leave it there. Otherwise,
+   open File explorer, LocalAppData, then the folder starting with
+   WesKestis.CourageReborn. Upload your US GameCube ISO under LocalState/Games
+   (or directly under LocalState if the Games folder is absent).
+3. Hold Y while opening the app or choose Randomizer mod. Hold X for ordinary
+   play. Fully quit to switch modes. Randomizer saves are separate by seed.
+4. LB and RB change settings tabs. D-pad up/down moves, left/right changes
+   values. A selects, X resets an option, B returns. LT/RT page through a list.
+   Y rolls another seed. Menu generates and plays. Wait for generation to finish.
+5. For a progression shuffle with keys anywhere, select All Locations Reachable,
+   turn on Gifts From NPCs, then set Small Keys and Big Keys to Anywhere.
+   Maps and Compasses are a separate choice. Start a new file.
+6. Click both sticks together during gameplay for the tracker. Up/down changes
+   region. Left/right pages through checks. X filters. B resumes the game.
+   If your controller disconnects while the tracker is open, the game resumes.
+7. To continue, choose Saved seeds, select the original hash and press Menu.
+   Load its save slot. Keep the same seed and rules throughout a playthrough.
+   If the generator cannot place entrances, try a different seed.
+
+Storage
+The settings, preset slots, saved seed profiles and optional logs are under
+LocalState/DusklightCR/1.0.6. Use Files & presets to import a permalink from
+Import.txt, read SeedName.txt or load plando.yaml from that folder. Avoid
+opening spoiler logs if you want to play blind.
+New save data lives under LocalState/saves/dusklight-progress/<seed hash>.
+The earlier supply-only mod used a different save folder. Those saves are
+not compatible with the progression shuffle. Back them up before updating.
+
+Testing
+The mod runs inside Courage Reborn. No separate Dusklight engine is installed.
+This is an experimental Xbox build. Seed tests and simulated game checks cannot
+verify all Xbox behavior or every quest combination. Start with a new save.
+If a launch fails, LocalState/logs/boot.log may help identify where it stopped.
+
+Compatibility
+The Xbox menu and tracker use controller controls. The generator includes
+fixes for long hints, mixed entrance retries, the Hyrule Castle map and
+empty mixed entrance pools. Layouts can differ from a desktop seed with
+the same hash. Keep this build to continue a seed.
+Some icons use the base game art. No custom inventory texture pack is bundled.
+
+0.3.4.0 fixes
+Start a NEW randomized file with this update. Earlier versions could apply
+starting flags to the wrong doors, chests and scenes, especially in Keysy
+mode and at Hyrule Castle. The correction applies at file creation. Reusing
+an older save can keep those errors. Keep previous saves backed up.
+This version keeps the Sky Book count inside each save. It reads the old
+slot count when loading 0.3.1.0 progress. Keep the original sky files and
+your backups. Save in-game after loading an older randomized file.
+This build also handles a controller disconnect during tracking, some
+interrupted rewards, early dungeon inventory, dialogue cycles and
+unplaceable hint signs. It fixes a crash generating hints with mixed
+boss and dungeon entrances. These fixes cannot recover a missed item from an
+already affected save. Start fresh for the most reliable test.
