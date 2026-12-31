@@ -1,4 +1,4 @@
-name: Courage Reborn 0.3.4.0 for Xbox
+name: Courage Reborn 0.3.5.0 for Xbox
 on:
   push:
     branches: [courage-reborn-xbox]
@@ -6,9 +6,26 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: courage-reborn-xbox-0340
+  group: courage-reborn-xbox-0350
   cancel-in-progress: false
 jobs:
+  archives:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Check nested archive names under a Windows UTF-8 code page
+        shell: pwsh
+        run: |
+          ./port/archive.ps1 -Directory port/archive-test/reader
+          cmake -S port/archive-test -B check-build -G "Visual Studio 17 2022" -A x64 -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+          if ($LASTEXITCODE) { throw 'Archive test configuration failed' }
+          cmake --build check-build --config Release --target layout_test --parallel 4
+          if ($LASTEXITCODE) { throw 'Archive test compilation failed' }
+          ./check-build/Release/layout_test.exe
+          if ($LASTEXITCODE) { throw 'Archive test failed' }
   build:
     if: github.repository == 'weskestis/Twilight-Princess-Randomizer-UWP' && !github.event.repository.private
     runs-on: windows-2022
@@ -67,16 +84,16 @@ jobs:
       - name: Save only the three verified downloads
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: courage-reborn-0340
+          name: courage-reborn-0350
           path: |
-            D:/cx/output/CourageReborn_0.3.4.0_x64.msix
+            D:/cx/output/CourageReborn_0.3.5.0_x64.msix
             D:/cx/output/Microsoft.VCLibs.x64.14.00.appx
-            D:/cx/output/CourageReborn-0.3.4.0-Xbox.zip
+            D:/cx/output/CourageReborn-0.3.5.0-Xbox.zip
           if-no-files-found: error
           compression-level: 0
           retention-days: 5
   publish:
-    needs: build
+    needs: [build, archives]
     if: github.repository == 'weskestis/Twilight-Princess-Randomizer-UWP' && github.ref == 'refs/heads/courage-reborn-xbox'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -86,19 +103,19 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          name: courage-reborn-0340
+          name: courage-reborn-0350
           path: output
       - name: Verify the release and publish the Xbox prerelease
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TAG: courage-reborn-xbox-0.3.4.0
+          TAG: courage-reborn-xbox-0.3.5.0
         run: |
           set -euo pipefail
           cd output
-          app=CourageReborn_0.3.4.0_x64.msix
+          app=CourageReborn_0.3.5.0_x64.msix
           lib=Microsoft.VCLibs.x64.14.00.appx
-          kit=CourageReborn-0.3.4.0-Xbox.zip
+          kit=CourageReborn-0.3.5.0-Xbox.zip
           test "$(gh api "repos/$GH_REPO" --jq .private)" = false
           diff <(printf '%s\n' "$app" "$lib" Install.txt SHA256.txt | sort) <(unzip -Z1 "$kit" | sort)
           unzip -p "$kit" "$app" | cmp - "$app"
@@ -109,7 +126,7 @@ jobs:
           {
             echo 'Unofficial Xbox Dev Mode port with Twilit Realm Randomizer 1.0.6. Requires your own US GameCube disc image. No disc image or extracted game files are included.'
             echo
-            echo '**Back up LocalState and start a new randomized file.** Update in place to preserve your saves. The corrected start flags only apply to new files.'
+            echo '**Title screen fix.** Updated the archive reader to handle non-ASCII filenames when loading menu graphics in both play modes. Back up LocalState and update in place. Keep 0.3.4.0 saves. Start a new randomized file if updating from a version older than 0.3.4.0.'
             echo
             echo 'Install the MSIX with the x64 VCLibs APPX as its dependency. The ZIP includes both files, instructions and checksums. This experimental build has not been tested through a full Xbox playthrough.'
             echo
@@ -119,7 +136,7 @@ jobs:
             echo
             sed 's/^/    /' ../hashes
           } > ../notes.md
-          gh release create "$TAG" "$app" "$lib" "$kit" --target "$GITHUB_SHA" --draft --prerelease --latest=false --title "Courage Reborn 0.3.4.0 for Xbox with Randomizer 1.0.6" --notes-file ../notes.md
+          gh release create "$TAG" "$app" "$lib" "$kit" --target "$GITHUB_SHA" --draft --prerelease --latest=false --title "Courage Reborn 0.3.5.0 for Xbox with Randomizer 1.0.6" --notes-file ../notes.md
           gh api "repos/$GH_REPO/releases?per_page=50" | jq -e --arg sha "$GITHUB_SHA" --arg tag "$TAG" '.[] | select(.draft and .target_commitish==$sha and .tag_name==$tag and (.assets|length)==3)' > ../draft.json
           mkdir ../download
           for file in "$app" "$lib" "$kit"; do

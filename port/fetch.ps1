@@ -12,6 +12,5 @@ git config --global core.autocrlf false
 Fetch-Source 'Linifadomra/Courage-Reborn' '0231aaf9041d5678ad2291be075773fc04e3794e' 'cr'
 git -C cr submodule update --init --depth 1 --jobs 4 -- pc/external/siphon pc/external/rainfall pc/external/gcesfa pc/external/miniaudio
 if ($LASTEXITCODE) {throw 'Missing dependency'}
-git -C cr/pc/external/gcesfa submodule update --init --recursive --depth 1
-if ($LASTEXITCODE) {throw 'Missing esfa'}
+./port/archive.ps1 -Directory cr/pc/external/gcesfa
 Fetch-Source 'XboxEmulationHub/SDL3-uwp' 'a26646c48035f9829a9395a8b5fc8a048f5274b3' 'sdl'

@@ -13,6 +13,7 @@ exit /b 0
 python port\configure.py cr || exit /b 1
 python port\host.py cr
 if errorlevel 1 exit /b 1
+python port\layout_guard.py cr || exit /b 1
 python port\rain.py cr
 if errorlevel 1 exit /b 1
 python full\core\install.py || exit /b 1

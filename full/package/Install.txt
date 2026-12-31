@@ -1,4 +1,4 @@
-Courage Reborn 0.3.4.0 for Xbox Dev Mode
+Courage Reborn 0.3.5.0 for Xbox Dev Mode
 Unofficial port of Twilit Realm Randomizer 1.0.6 from Dusklight 2.0.4
 
 Before you install
@@ -50,12 +50,19 @@ empty mixed entrance pools. Layouts can differ from a desktop seed with
 the same hash. Keep this build to continue a seed.
 Some icons use the base game art. No custom inventory texture pack is bundled.
 
-0.3.4.0 fixes
-Start a NEW randomized file with this update. Earlier versions could apply
+0.3.5.0 title screen fix
+This version updates GCESFA to handle non-ASCII names in the menu graphics
+archive. The Xbox installer and the disc image remain separate. Do not
+delete the image or saves. Update in place. From 0.3.4.0 you can keep
+your existing files. If the menu still fails, save boot.log, console.log
+and game-session.log from LocalState/logs before the next launch.
+
+0.3.4.0 progression fixes
+If upgrading from a build older than 0.3.4.0, start a NEW randomized file. Earlier versions could apply
 starting flags to the wrong doors, chests and scenes, especially in Keysy
 mode and at Hyrule Castle. The correction applies at file creation. Reusing
 an older save can keep those errors. Keep previous saves backed up.
-This version keeps the Sky Book count inside each save. It reads the old
+The update keeps the Sky Book count inside each save. It reads the old
 slot count when loading 0.3.1.0 progress. Keep the original sky files and
 your backups. Save in-game after loading an older randomized file.
 This build also handles a controller disconnect during tracking, some
