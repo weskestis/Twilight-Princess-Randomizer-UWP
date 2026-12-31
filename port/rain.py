@@ -139,9 +139,18 @@ s = replace(s, '        s_gpuDevice = SDL_CreateGPUDevice(rfShaderFormats, gpuDe
             SDL_DestroyProperties(props);
         }''')
 s = splice(s, '    SDL_GPUPresentMode mode;\n    if (enabled) {', '\n}\n} // namespace rainfall::sdlgpu',
-           '''    (void)enabled;
-    return SDL_SetGPUSwapchainParameters(s_gpuDevice, nativeWindow, SDL_GPU_SWAPCHAINCOMPOSITION_SDR,
-                                         SDL_GPU_PRESENTMODE_VSYNC);''')
+           '''    SDL_GPUPresentMode mode = SDL_GPU_PRESENTMODE_VSYNC;
+    if (!enabled) {
+        mode = SDL_WindowSupportsGPUPresentMode(s_gpuDevice, nativeWindow, SDL_GPU_PRESENTMODE_IMMEDIATE)
+            ? SDL_GPU_PRESENTMODE_IMMEDIATE : SDL_GPU_PRESENTMODE_MAILBOX;
+    }
+    if (SDL_SetGPUSwapchainParameters(s_gpuDevice, nativeWindow, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, mode)) {
+        rainfall::logging::info("sdl", "Xbox VSync %s, requested interval %d", enabled ? "on" : "off", enabled ? 1 : 0);
+        return true;
+    }
+    rainfall::logging::warn("sdl", "Xbox present mode rejected: %s", SDL_GetError());
+    return !enabled && SDL_SetGPUSwapchainParameters(s_gpuDevice, nativeWindow,
+        SDL_GPU_SWAPCHAINCOMPOSITION_SDR, SDL_GPU_PRESENTMODE_VSYNC);''')
 write(p, s)
 p = 'src/rainfall/window/window_sdl3.cpp'
 s = splice(read(p), 'void rainfall::Window::applyWindowMode(', 'bool rainfall::Window::hasInputFocus()',

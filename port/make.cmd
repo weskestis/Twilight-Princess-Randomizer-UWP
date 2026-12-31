@@ -21,6 +21,7 @@ python port\ui\install.py cr || exit /b 1
 python port\pad\install.py cr || exit /b 1
 python port\line4k\install.py cr || exit /b 1
 python port\line4k\edge.py cr || exit /b 1
+python port\title.py cr || exit /b 1
 python port\creact\install.py cr || exit /b 1
 python port\inputs.py || exit /b 1
 cmake -S cr/pc -B b %FLAGS% -DCMAKE_PREFIX_PATH=%CD%/sdk -DCR_UI_CREACT=ON -DCR_BUILD_CREACT_UI=ON -DPC_MOD=OFF -DCOURAGE_DEV_MENU=OFF -DRAINFALL_FETCH_SDL3=OFF -DGCESFA_BUILD_TESTS=OFF -DBUILD_TESTING=OFF -DCPM_SOURCE_CACHE=%CD%/deps > game-config.log 2>&1

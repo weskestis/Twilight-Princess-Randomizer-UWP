@@ -1,4 +1,4 @@
-name: Courage Reborn 0.3.6.2 for Xbox
+name: Courage Reborn 0.3.6.3 for Xbox
 on:
   push:
     branches: [courage-reborn-xbox]
@@ -67,7 +67,7 @@ jobs:
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
           path: D:/cx/sdk
-          key: cr0360-sdl3-uwp-v1
+          key: cr0363-sdl3-uwp-v2
       - name: Build UWP SDL
         if: steps.sdl.outputs.cache-hit != 'true'
         shell: cmd
@@ -77,7 +77,7 @@ jobs:
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
           path: D:/cx/sdk
-          key: cr0360-sdl3-uwp-v1
+          key: cr0363-sdl3-uwp-v2
       - name: Restore compiled objects and public dependencies
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
@@ -126,11 +126,11 @@ jobs:
       - name: Save only the three verified downloads
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: courage-reborn-0362
+          name: courage-reborn-0363
           path: |
-            D:/cx/output/CourageReborn_0.3.6.2_x64.msix
+            D:/cx/output/CourageReborn_0.3.6.3_x64.msix
             D:/cx/output/Microsoft.VCLibs.x64.14.00.appx
-            D:/cx/output/CourageReborn-0.3.6.2-Xbox.zip
+            D:/cx/output/CourageReborn-0.3.6.3-Xbox.zip
           if-no-files-found: error
           compression-level: 0
           retention-days: 5
@@ -145,19 +145,19 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          name: courage-reborn-0362
+          name: courage-reborn-0363
           path: output
       - name: Verify the release and publish the Xbox prerelease
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TAG: courage-reborn-xbox-0.3.6.2
+          TAG: courage-reborn-xbox-0.3.6.3
         run: |
           set -euo pipefail
           cd output
-          app=CourageReborn_0.3.6.2_x64.msix
+          app=CourageReborn_0.3.6.3_x64.msix
           lib=Microsoft.VCLibs.x64.14.00.appx
-          kit=CourageReborn-0.3.6.2-Xbox.zip
+          kit=CourageReborn-0.3.6.3-Xbox.zip
           test "$(gh api "repos/$GH_REPO" --jq .private)" = false
           diff <(printf '%s\n' "$app" "$lib" Install.txt SHA256.txt | sort) <(unzip -Z1 "$kit" | sort)
           unzip -p "$kit" "$app" | cmp - "$app"
@@ -168,7 +168,7 @@ jobs:
           {
             echo 'Unofficial Xbox Dev Mode port with Twilit Realm Randomizer 1.0.6. Requires your own US GameCube disc image. No disc image or extracted game files are included.'
             echo
-            echo '**Controller overlay.** This version fixes an intermittent missed first View press and includes the full menu layout, controller reconnect handling and the in-game screenshot button. Press View for the Courage Reborn PC menu. Use D-pad or left stick, A, B and LB/RB. Press View again to resume. Xbox uses Device Portal for updates and files. The PC code mod browser and report uploads are disabled. The HUD map no longer samples its outermost texture column. This change targets a vertical line seen at 4K. Console confirmation pending. Back up LocalState and update in place. Keep 0.3.4.0 and 0.3.5.0 saves. Start a new randomized file if updating from a version older than 0.3.4.0.'
+            echo '**Title loop and 120 FPS setting.** The idle title sequence restarts before the trailer. VSync Off now requests interval zero in the Xbox renderer. Press View, open System Settings and choose 120 FPS, VSync Off and FPS Counter. Check the counter during gameplay. The HDMI mode at startup is logged in LocalState/logs/boot.log when available. Sustained 120 FPS and the title loop still need console testing. Back up LocalState and update in place. Keep existing saves from 0.3.4.0 or newer.'
             echo
             echo 'Install the MSIX with the x64 VCLibs APPX as its dependency. The ZIP includes both files, instructions and checksums. This experimental build has not been tested through a full Xbox playthrough.'
             echo
@@ -178,7 +178,7 @@ jobs:
             echo
             sed 's/^/    /' ../hashes
           } > ../notes.md
-          gh release create "$TAG" "$app" "$lib" "$kit" --target "$GITHUB_SHA" --draft --prerelease --latest=false --title "Courage Reborn 0.3.6.2 for Xbox with Randomizer 1.0.6" --notes-file ../notes.md
+          gh release create "$TAG" "$app" "$lib" "$kit" --target "$GITHUB_SHA" --draft --prerelease --latest=false --title "Courage Reborn 0.3.6.3 for Xbox with Randomizer 1.0.6" --notes-file ../notes.md
           gh api "repos/$GH_REPO/releases?per_page=50" | jq -e --arg sha "$GITHUB_SHA" --arg tag "$TAG" '.[] | select(.draft and .target_commitish==$sha and .tag_name==$tag and (.assets|length)==3)' > ../draft.json
           mkdir ../download
           for file in "$app" "$lib" "$kit"; do

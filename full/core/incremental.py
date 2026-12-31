@@ -8,7 +8,7 @@ for obj in Path('b/CMakeFiles').rglob('*.obj'):
                      "d_item.cpp.obj","d_a_e_hp.cpp.obj","d_a_obj_item.cpp.obj",
                      "d_a_obj_shield.cpp.obj","d_shop_system.cpp.obj","d_menu_save.cpp.obj",
                      "d_msg_flow.cpp.obj","d_msg_object.cpp.obj","main_pc.cpp.obj",
-                     "d_stage.cpp.obj","d_a_e_po.cpp.obj","renderer_sdl.cpp.obj"} or
+                     "d_stage.cpp.obj","d_s_play.cpp.obj","d_a_e_po.cpp.obj","renderer_sdl.cpp.obj"} or
         '/full/' in name or '/crgen/dusklight-randomizer/src/' in name or
         '/crgen/dusklight-randomizer/generator/' in name and obj.name in
         ('text.cpp.obj','hints.cpp.obj','dungeon.cpp.obj','world.cpp.obj','config.cpp.obj','entrance_shuffle.cpp.obj')):

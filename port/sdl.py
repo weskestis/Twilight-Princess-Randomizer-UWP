@@ -15,7 +15,7 @@ import re
 CMAKE = "CMakeLists.txt"
 GPU = "src/gpu/d3d12/SDL_gpu_d3d12.c"
 HLSL = "src/gpu/d3d12/D3D_Blit.hlsl"
-STAMP = "Modified for Courage Reborn UWP (SDL_GPU / DXBC)"
+STAMP = "Modified for Courage Reborn UWP (SDL_GPU / DXBC / MAILBOX)"
 INPUTS = {
     CMAKE: "9e89c6c4722389cc1cc75caf4b6f154efad567de5b0b0e5136c32743a6aa4052",
     GPU: "567885ba50ef208feb03166a4fac0fa41f40386f5f64ec201034ce9366233a5e",
@@ -132,6 +132,7 @@ static SDL_GPUDevice *D3D12_CreateDevice(bool debugMode, bool preferLowPower, SD
 {
     SDL_GPUDevice *result;
     D3D12Renderer *renderer = (D3D12Renderer *) SDL_calloc(1, sizeof(*renderer));
+    IDXGIFactory5 *factory5 = NULL;
     HRESULT res;
     DXGI_ADAPTER_DESC1 adapterDesc;
     D3D12_FEATURE_DATA_ARCHITECTURE architecture;
@@ -149,6 +150,13 @@ static SDL_GPUDevice *D3D12_CreateDevice(bool debugMode, bool preferLowPower, SD
         D3D12_INTERNAL_SetError(renderer, "CreateDXGIFactory2", res);
         D3D12_INTERNAL_DestroyRenderer(renderer);
         return NULL;
+    }
+    if (SUCCEEDED(IDXGIFactory4_QueryInterface(renderer->factory, D3D_GUID(D3D_IID_IDXGIFactory5), (void **)&factory5))) {
+        if (FAILED(IDXGIFactory5_CheckFeatureSupport(factory5, DXGI_FEATURE_PRESENT_ALLOW_TEARING,
+                                                     &renderer->supportsTearing, sizeof(renderer->supportsTearing)))) {
+            renderer->supportsTearing = FALSE;
+        }
+        IDXGIFactory5_Release(factory5);
     }
     res = IDXGIFactory4_EnumAdapters1(renderer->factory, 0, &renderer->adapter);
     if (FAILED(res)) {
@@ -212,9 +220,18 @@ SWAPCHAIN = r'''    IUnknown *coreWindow = (IUnknown *)SDL_GetPointerProperty(
     swapchainDesc.Scaling = DXGI_SCALING_STRETCH;
     swapchainDesc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL;
     swapchainDesc.AlphaMode = DXGI_ALPHA_MODE_IGNORE;
+    swapchainDesc.Flags = renderer->supportsTearing ? DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING : 0;
     res = IDXGIFactory2_CreateSwapChainForCoreWindow(
         (IDXGIFactory2 *)renderer->factory, (IUnknown *)renderer->commandQueue,
         coreWindow, &swapchainDesc, NULL, &swapchain);
+    if (FAILED(res) && renderer->supportsTearing) {
+        // A specific CoreWindow may decline the optional factory capability.
+        renderer->supportsTearing = FALSE;
+        swapchainDesc.Flags = 0;
+        res = IDXGIFactory2_CreateSwapChainForCoreWindow(
+            (IDXGIFactory2 *)renderer->factory, (IUnknown *)renderer->commandQueue,
+            coreWindow, &swapchainDesc, NULL, &swapchain);
+    }
     CHECK_D3D12_ERROR_AND_RETURN("CreateSwapChainForCoreWindow", false);
 
 '''
@@ -238,7 +255,31 @@ def gpu_source(s):
                 "    if (FAILED(res)) {\n        IDXGISwapChain3_Release(swapchain3);\n"
                 '        CHECK_D3D12_ERROR_AND_RETURN("GetDesc1", false);\n    }\n\n')
     s = section(s, "    switch (presentMode) {", "\n}\n",
-                "    return presentMode == SDL_GPU_PRESENTMODE_VSYNC;")
+                """    return presentMode == SDL_GPU_PRESENTMODE_VSYNC || presentMode == SDL_GPU_PRESENTMODE_MAILBOX ||
+           (presentMode == SDL_GPU_PRESENTMODE_IMMEDIATE && ((D3D12Renderer *)driverData)->supportsTearing);""")
+    # Both modes use the same CoreWindow buffers and flags. Only the interval
+    # passed to Present differs. Serialize changes with command submission.
+    s = replace(s, """    if (
+        swapchainComposition != windowData->swapchainComposition ||
+        presentMode != windowData->present_mode) {""", """    if (swapchainComposition == windowData->swapchainComposition) {
+        SDL_LockMutex(renderer->submitLock);
+        windowData->present_mode = presentMode;
+        SDL_UnlockMutex(renderer->submitLock);
+    } else {""")
+    s = replace(s, """            syncInterval,
+            presentFlags);
+        if (FAILED(res)) {""", """            syncInterval,
+            presentFlags);
+        if (presentFlags && (res == DXGI_ERROR_INVALID_CALL || res == DXGI_ERROR_UNSUPPORTED)) {
+            windowData->present_mode = SDL_GPU_PRESENTMODE_MAILBOX;
+            res = IDXGISwapChain_Present(windowData->swapchain, 0, 0);
+        }
+        if (syncInterval == 0 && (res == DXGI_ERROR_INVALID_CALL || res == DXGI_ERROR_UNSUPPORTED)) {
+            SDL_LogWarn(SDL_LOG_CATEGORY_GPU, "CoreWindow rejected interval zero (0x%08x), retrying with VSync", (unsigned)res);
+            windowData->present_mode = SDL_GPU_PRESENTMODE_VSYNC;
+            res = IDXGISwapChain_Present(windowData->swapchain, 1, 0);
+        }
+        if (FAILED(res)) {""")
     s = replace(s, "        data->needsSwapchainRecreate = true;",
                 "        if (data) { data->needsSwapchainRecreate = true; }")
     # A suspended window can briefly have no pixel extent. Keep the previous

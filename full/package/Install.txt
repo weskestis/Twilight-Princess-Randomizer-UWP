@@ -1,4 +1,4 @@
-Courage Reborn 0.3.6.2 for Xbox Dev Mode
+Courage Reborn 0.3.6.3 for Xbox Dev Mode
 Unofficial port of Twilit Realm Randomizer 1.0.6 from Dusklight 2.0.4
 
 Before you install
@@ -49,6 +49,18 @@ fixes for long hints, mixed entrance retries, the Hyrule Castle map and
 empty mixed entrance pools. Layouts can differ from a desktop seed with
 the same hash. Keep this build to continue a seed.
 Some icons use the base game art. No custom inventory texture pack is bundled.
+
+0.3.6.3 title loop and frame rate
+Leave the title idle for two full cycles. The opening should restart each
+time before the trailer. Use Menu or A as usual to enter file selection.
+To test 120 FPS, set the Xbox output to 120 Hz on a compatible display.
+In the View menu under System Settings, choose 120 FPS, switch VSync off
+and turn the FPS counter on. Close the overlay and check during gameplay.
+The counter measures game frames per second over half-second intervals.
+LocalState/logs/boot.log records the HDMI mode at startup when available.
+VSync Off requests a zero sync interval with a synchronized fallback if the
+system rejects it. Display output and sustained frame rate can differ.
+If necessary compare the same area at a lower render resolution.
 
 0.3.6.2 PC menu and minimap
 In ordinary or randomized play, press View (the two overlapping rectangles)

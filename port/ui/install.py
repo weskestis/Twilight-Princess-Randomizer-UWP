@@ -74,7 +74,7 @@ private:
                 {"done", 0}, {"total", 0}, {"error", ""}};
     }
     static Json updates(const Json &) {
-        return {{"phase", "idle"}, {"current", "0.3.6.2"}, {"canInstall", false},
+        return {{"phase", "idle"}, {"current", "0.3.6.3"}, {"canInstall", false},
                 {"latest", nullptr}, {"updated", nullptr}, {"releases", Json::array()},
                 {"error", ""}, {"received", 0}, {"total", 0}};
     }
@@ -83,7 +83,7 @@ private:
                 {"folder", ""}, {"progress", 0}, {"crash", nullptr}};
     }
     static Json facts(const Json &) {
-        return {{"available", false}, {"version", "0.3.6.2"}, {"system", "Xbox"},
+        return {{"available", false}, {"version", "0.3.6.3"}, {"system", "Xbox"},
                 {"memory", ""}, {"graphics", "D3D12"}, {"place", ""}, {"mods", 0},
                 {"screenshot", nullptr}};
     }
@@ -176,3 +176,35 @@ import { flushSync } from "@getcreact/creact/react-dom";''')
 edit(entry, 'createRoot().render(<App />);',
      '''const root = createRoot();
 requestAnimationFrame(() => flushSync(() => root.render(<App />)));''')
+
+# Count actual frame intervals across a half-second window. Averaging inverse
+# frame times overstates throughput when fast and slow frames alternate.
+edit(pc / "include/cr/ui/overlay.hpp", """        float fps_ = 0.0f;
+        float fpsTimer_ = 0.0f;""", """        std::uint64_t fpsStartNs_ = 0;
+        unsigned fpsFrames_ = 0;""")
+edit(src / "ui/overlay.cpp", """        if (dt > 0.0f) {
+            const float instant = 1.0f / dt;
+            fps_ = fps_ == 0.0f ? instant : fps_ + (instant - fps_) * 0.1f;
+        }
+
+        if (::Config::display.fps_counter.value && phase() == Phase::Game) {
+            fpsTimer_ += dt;
+            if (fpsTimer_ >= 0.25f) {
+                fpsTimer_ = 0.0f;
+                const int rounded = static_cast<int>(std::round(fps_));""",
+     """        if (!::Config::display.fps_counter.value || phase() != Phase::Game) {
+            fpsStartNs_ = 0;
+            fpsFrames_ = 0;
+            lastPushedFps_ = -1;
+        } else {
+            const auto now = SDL_GetTicksNS();
+            if (!fpsStartNs_) {
+                fpsStartNs_ = now;
+            } else {
+                ++fpsFrames_;
+            }
+            const auto elapsed = now - fpsStartNs_;
+            if (elapsed >= 500000000ULL) {
+                const int rounded = static_cast<int>(std::round(1.0e9 * fpsFrames_ / elapsed));
+                fpsFrames_ = 0;
+                fpsStartNs_ = now;""")

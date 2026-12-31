@@ -1,6 +1,7 @@
 // Separate C++/WinRT translation unit. Avoid pulling the game's low-level
 // macros and legacy precompiled headers into the Windows SDK projection.
 #include <winrt/Windows.Foundation.h>
+#include <winrt/Windows.Graphics.Display.Core.h>
 #include <winrt/Windows.Storage.h>
 #include <winrt/Windows.ApplicationModel.h>
 #include <cstdio>
@@ -19,6 +20,22 @@ namespace cr::uwp {
         return path;
     }
 
+    static void logDisplayMode() noexcept {
+        try {
+            auto display = winrt::Windows::Graphics::Display::Core::HdmiDisplayInformation::GetForCurrentView();
+            if (display) {
+                if (auto mode = display.GetCurrentDisplayMode()) {
+                    std::fprintf(stderr, "Xbox HDMI at startup: %u x %u, %.3f Hz\n",
+                        mode.ResolutionWidthInRawPixels(), mode.ResolutionHeightInRawPixels(), mode.RefreshRate());
+                    return;
+                }
+            }
+        } catch (...) {
+            // HDMI information is optional, for example on a desktop test host.
+        }
+        std::fprintf(stderr, "Xbox HDMI mode unavailable\n");
+    }
+
     bool prepareFolders() noexcept {
         try {
             const auto& root = localFolder();
@@ -29,6 +46,7 @@ namespace cr::uwp {
                 return false;
             std::setvbuf(stderr, nullptr, _IONBF, 0);
             std::fprintf(stderr, "Courage Reborn | Xbox UWP | starting\n");
+            logDisplayMode();
             if (_wfreopen_s(&log, (root / L"logs" / L"console.log").c_str(), L"wb", stdout) == 0)
                 std::setvbuf(stdout, nullptr, _IONBF, 0);
             if (!packageFolder().is_absolute()) return false;

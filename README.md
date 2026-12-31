@@ -2,9 +2,9 @@
 
 This experimental x64 UWP port of [Courage Reborn 1.0.0](https://github.com/Linifadomra/Courage-Reborn/releases/tag/1.0.0) includes an adaptation of [Twilit Realm Randomizer 1.0.6](https://github.com/TwilitRealm/dusklight-randomizer/tree/1f24e81303536db4b77f49d057a8ec1f11162000) from Dusklight 2.0.4. The randomizer runs inside Courage Reborn. This is an unofficial port.
 
-The [0.3.6.2 prerelease](https://github.com/weskestis/Twilight-Princess-Randomizer-UWP/releases/tag/courage-reborn-xbox-0.3.6.2) contains the installer, x64 VCLibs dependency and setup instructions. It requires your own US GameCube disc image. No disc image or extracted game files are included.
+The [0.3.6.3 prerelease](https://github.com/weskestis/Twilight-Princess-Randomizer-UWP/releases/tag/courage-reborn-xbox-0.3.6.3) contains the installer, x64 VCLibs dependency and setup instructions. It requires your own US GameCube disc image. No disc image or extracted game files are included.
 
-**Back up LocalState before installing.** Update in place. The 0.3.6.2 build includes the [GCESFA archive name fix](https://github.com/Linifadomra/gcesfa/pull/57) for the crash when entering file selection. Keep saves from 0.3.4.0. Start a new randomized file if upgrading from an older build. Versions before 0.3.4.0 could set incorrect door, chest and scene flags when creating a file. The fix does not repair those flags in existing saves.
+**Back up LocalState before installing.** Update in place. The 0.3.6.3 build includes the [GCESFA archive name fix](https://github.com/Linifadomra/gcesfa/pull/57) for the crash when entering file selection. Keep saves from 0.3.4.0. Start a new randomized file if upgrading from an older build. Versions before 0.3.4.0 could set incorrect door, chest and scene flags when creating a file. The fix does not repair those flags in existing saves.
 
 ## Play
 
@@ -13,7 +13,9 @@ The [0.3.6.2 prerelease](https://github.com/weskestis/Twilight-Princess-Randomiz
 3. Hold Y at launch for the randomizer or X for ordinary play. Press Menu to generate a world. Click both sticks together during gameplay for the tracker.
 4. In-game, press **View** for the Courage Reborn PC overlay. Use the left stick or D-pad, A, B and LB/RB. Press View again to resume. Menu retains its normal function.
 
-Use 0.3.6.2 for the built-in Creact UI. The overlay initializes before handling the first View press, including when the first frame takes longer than expected. This update includes the menu styles and font metadata missing from the initial packaging list. It also aligns the minimap background and crops the outer 1/256 of its texture width to address a vertical line at 4K. Xbox uses Device Portal for files and updates. The desktop mod downloader, native code mods and upload services are disabled. The map correction still needs console confirmation.
+The idle opening now repeats in place of the intro trailer. To test high frame rates, set Xbox output to 120 Hz, open System Settings from the View menu and select 120 FPS, VSync Off and FPS Counter. Check performance during gameplay with the menu closed. VSync Off requests interval zero and falls back to synchronized presentation if the system rejects it. The counter measures game frames over half-second intervals. When available, the HDMI mode appears in `LocalState/logs/boot.log`. The title loop and sustained frame rate need testing on physical hardware.
+
+The overlay initializes before handling the first View press, including when the first frame takes longer than expected. This update includes the menu styles and font metadata missing from the initial packaging list. It also aligns the minimap background and crops the outer 1/256 of its texture width to address a vertical line at 4K. Xbox uses Device Portal for files and updates. The desktop mod downloader, native code mods and upload services are disabled. The map correction still needs console confirmation.
 
 See [the full installation guide](full/package/Install.txt) for seed selection, progression rules, backups and controls. The release has not been tested through a complete Xbox playthrough.
 
