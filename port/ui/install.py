@@ -74,7 +74,7 @@ private:
                 {"done", 0}, {"total", 0}, {"error", ""}};
     }
     static Json updates(const Json &) {
-        return {{"phase", "idle"}, {"current", "0.3.6.1"}, {"canInstall", false},
+        return {{"phase", "idle"}, {"current", "0.3.6.2"}, {"canInstall", false},
                 {"latest", nullptr}, {"updated", nullptr}, {"releases", Json::array()},
                 {"error", ""}, {"received", 0}, {"total", 0}};
     }
@@ -83,7 +83,7 @@ private:
                 {"folder", ""}, {"progress", 0}, {"crash", nullptr}};
     }
     static Json facts(const Json &) {
-        return {{"available", false}, {"version", "0.3.6.1"}, {"system", "Xbox"},
+        return {{"available", false}, {"version", "0.3.6.2"}, {"system", "Xbox"},
                 {"memory", ""}, {"graphics", "D3D12"}, {"place", ""}, {"mods", 0},
                 {"screenshot", nullptr}};
     }
@@ -165,3 +165,14 @@ edit(commands, 'router.replace(ERoute.ModBrowser);', 'showToast("Online mod down
 edit(ui / "parts/mods/ModsHead.tsx", '"Browse Mods"', '"Mod Downloads"')
 edit(ui / "parts/mods/list/InstalledList.tsx", 'Drop mods into the mods folder and they will show up here.',
      'Use the launch menu for Randomizer. Desktop code mods are unavailable on Xbox.')
+
+# The overlay host sleeps until View. Creact runs frame callbacks after
+# attaching the bridge, before it delivers queued menu/open events. Commit
+# the initial router in that slot even on a slow first frame.
+entry = ui / "main.tsx"
+edit(entry, 'import { createRoot } from "@getcreact/creact";',
+     '''import { createRoot } from "@getcreact/creact";
+import { flushSync } from "@getcreact/creact/react-dom";''')
+edit(entry, 'createRoot().render(<App />);',
+     '''const root = createRoot();
+requestAnimationFrame(() => flushSync(() => root.render(<App />)));''')

@@ -1,4 +1,4 @@
-Courage Reborn 0.3.6.1 for Xbox Dev Mode
+Courage Reborn 0.3.6.2 for Xbox Dev Mode
 Unofficial port of Twilit Realm Randomizer 1.0.6 from Dusklight 2.0.4
 
 Before you install
@@ -50,7 +50,7 @@ empty mixed entrance pools. Layouts can differ from a desktop seed with
 the same hash. Keep this build to continue a seed.
 Some icons use the base game art. No custom inventory texture pack is bundled.
 
-0.3.6.1 PC menu and minimap
+0.3.6.2 PC menu and minimap
 In ordinary or randomized play, press View (the two overlapping rectangles)
 to open the Courage Reborn overlay. Use the D-pad or left stick, A to select,
 B to go back and LB/RB to change tabs where supported. Press View to resume.
