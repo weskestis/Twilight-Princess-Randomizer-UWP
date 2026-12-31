@@ -1,3 +1,4 @@
+#include "slot.hpp"
 #include "session.hpp"
 #include "randomizer_context.hpp"
 #include "generator/randomizer.hpp"
@@ -14,6 +15,11 @@
 
 std::filesystem::path cr_data();
 std::filesystem::path cr_profile_path();
+const char* cr_seed_hash();
+bool cr_legacy_card();
+void cr_reset_hooks();
+void cr_flow_reset();
+void cr_tracker_reset();
 RandomizerContext WriteSeedData(randomizer::logic::world::World*);
 namespace randomizer::paths {
 std::filesystem::path GetRandomizerSeedsPath() { return cr_data()/"seeds"; }
@@ -40,6 +46,7 @@ u8 cr_field_original(const void* actor,u8 fallback) {
 }
 void cr_prepare(randomizer::Randomizer& r) {
     auto* world=r.GetWorld();
+    if (!world) throw std::runtime_error("Missing generated world");
     allowTransform=world->Setting("Logic Transform Anywhere")=="On";
     bigWallet=world->Setting("Logic Increase Wallet Capacity")=="On";
     auto mode=world->Setting("Logic Damage Multiplier").GetCurrentOption();
@@ -55,12 +62,12 @@ void cr_prepare(randomizer::Randomizer& r) {
         randomizer_GetContext().mItemLocations.size(), randomizer_GetContext().mPoeOverrides.size(),
         randomizer_GetContext().mStartEventFlags.size());
 }
-const char* cr_savepath();
 namespace {
 // A slot copy and a save-as must carry the Sky Book count with the rest of
-// the inventory. Use eight of the 80 reserved bytes serialized by dSv_save_c.
+// the inventory. The first eight bytes retain the original CRSKY layout.
+// The remaining bytes identify which seed the file belongs to.
 constexpr std::array<u8,6> skyTag={'C','R','S','K','Y',1};
-static_assert(sizeof(dSv_reserve_c)>=8);
+static_assert(sizeof(dSv_reserve_c)==80);
 void store_sky(u8* record,u8 count) {
     std::memcpy(record,skyTag.data(),skyTag.size());
     record[6]=count>6?6:count;
@@ -81,16 +88,25 @@ void cr_doc(bool write,u8& n){
     else n=read_sky(record,slot);
 }
 void cr_copy_doc(unsigned source,unsigned char* target){
-    // The destination may be unaligned in the card buffer. A copy made
-    // before loading an old save also needs to migrate the *source* slot.
-    if(!cr_savepath() || source>=3 || !target)return;
+    // Ordinary and tagged slots have already been copied byte for byte.
+    // Only a legacy card can require migration from a per-slot count file.
+    if(!cr_legacy_card() || source>=3 || !target)return;
     auto* record=target+offsetof(dSv_save_c,reserve);
+    if(crslot::tagged(record))return;
     store_sky(record,read_sky(record,source));
 }
 void cr_file(int action,unsigned index) {
-    if(!cr_savepath() || index>=3)return;
+    const char* hash=cr_seed_hash();
+    if(!hash || !*hash || index>=3)return;
     slot=index;
-    if(action==2){if(enabled) saveAncientDocumentNum();return;}
+    auto* record=reinterpret_cast<u8*>(&dComIfGs_getSaveData()->reserve);
+    if(action==2){
+        if(enabled) {
+            saveAncientDocumentNum();
+            crslot::write(record,hash);
+        }
+        return;
+    }
     g_randomizerState=RandomizerState{};
     overridden.clear();
     randomizer::item::apply_item_data_tables();
@@ -99,15 +115,29 @@ void cr_file(int action,unsigned index) {
         setAncientDocumentNum(0);
         randomizer::session::setupRandomizerFile();
         saveAncientDocumentNum();
+        crslot::write(record,hash);
     }else loadAncientDocumentNum();
     g_randomizerState.setRoomReloadingState(true);
     std::fprintf(stderr,"Randomizer save %u %s\n",slot,action?"started":"loaded");
 }
 void cr_unload(){
-    if(!enabled)return;
     enabled=false;
     randomizer::item::restore_item_data_tables();
+    g_randomizerState=RandomizerState{};
+    cr_reset_hooks();
+    setAncientDocumentNum(0);
+    slot=0;
     overridden.clear();
+}
+// Use at file selection, after the previous scene and its message objects
+// have been destroyed. Never mutate an existing slot while switching worlds.
+void cr_release_seed(){
+    cr_unload();
+    cr_tracker_reset();
+    cr_flow_reset();
+    randomizer_GetContext()=RandomizerContext{};
+    bigWallet=allowTransform=false;
+    damage=1.f;
 }
 void cr_update(){
     if(enabled && dComIfGp_getStageStagInfo() && dComIfGp_getPlayer(0) && !playerIsOnTitleScreen())

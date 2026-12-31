@@ -4,7 +4,8 @@ import subprocess,re
 # host adapter and in-game handler before using the main game object cache.
 for obj in Path('b/CMakeFiles').rglob('*.obj'):
     name=obj.as_posix().lower()
-    if (obj.name in {"d_save.cpp.obj","d_com_inf_game.cpp.obj","d_file_select.cpp.obj",
+    if (obj.name in {"d_file_sel_info.cpp.obj","card.cpp.obj","m_Do_MemCard.cpp.obj","game.cpp.obj","overlay.cpp.obj",
+                     "d_save.cpp.obj","d_com_inf_game.cpp.obj","d_file_select.cpp.obj",
                      "d_item.cpp.obj","d_a_e_hp.cpp.obj","d_a_obj_item.cpp.obj",
                      "d_a_obj_shield.cpp.obj","d_shop_system.cpp.obj","d_menu_save.cpp.obj",
                      "d_msg_flow.cpp.obj","d_msg_object.cpp.obj","main_pc.cpp.obj",

@@ -24,10 +24,8 @@ for first in ("    cr::updater::start();", "    cr::report::shutdown();", "     
     i = s.index("#if CR_UI_CREACT\n" + first)
     edit(main, s[i:s.index("#endif\n", i)+7], "")
 
-# Older UWP profiles have CREACT_DISABLED saved. Enable the overlay on
-# upgrade. Never launch the desktop save manager for a randomized card.
-edit(main, '    config.backend = "sdl3gpu";', '''    if (Config::game.creact_mode.value == CREACT_DISABLED || cr_savepath())
-        Config::game.creact_mode.value = CREACT_BOOT_SKIP;
+# Keep the controller overlay but route every slot through native file selection.
+edit(main, '    config.backend = "sdl3gpu";', '''    Config::game.creact_mode.value = CREACT_BOOT_SKIP;
     config.backend = "sdl3gpu";''')
 edit(main, '    const int creactMode = Config::game.creact_mode.value;', '''    const int creactMode = Config::game.creact_mode.value;
     std::fprintf(stderr, "Opening Courage Reborn overlay (mode %d)\\n", creactMode);''')
@@ -40,14 +38,9 @@ game = src / "ui/bridge/modules/game.cpp"
 edit(src / "ui/overlay.cpp", """        if (phase() == Phase::Game && !visible_ && screen == kPauseScreen)
             report::screen::capture();
 """, "")
-edit(game, '#include "cr/ui/bridge/module.hpp"', '#include "cr/ui/bridge/module.hpp"\nextern const char* cr_savepath();')
-edit(game, '                leaveGame();', '''                // Randomized files must go through dFile_select, which
-                // sets up the progression flags and seed-specific tracker.
-                if (cr_savepath()) {
-                    overlay().closeMenu();
-                    return;
-                }
-                leaveGame();''')
+edit(game, '''                leaveGame();
+                overlay().openMenu("/main");''', '''                overlay().closeMenu();''')
+edit(src / "ui/overlay.cpp", '#include "cr/ui/overlay.hpp"', '#include "cr/ui/overlay.hpp"\nextern bool cr_gate_busy();')
 # The package mounts local data before opening the menu. No PC network,
 # file-picker, child process, installer, or crash-report transport is linked.
 with (pc/"cmake/modules/port.cmake").open("a", encoding="utf8") as out:
@@ -74,7 +67,7 @@ private:
                 {"done", 0}, {"total", 0}, {"error", ""}};
     }
     static Json updates(const Json &) {
-        return {{"phase", "idle"}, {"current", "0.3.6.3"}, {"canInstall", false},
+        return {{"phase", "idle"}, {"current", "0.3.7.0"}, {"canInstall", false},
                 {"latest", nullptr}, {"updated", nullptr}, {"releases", Json::array()},
                 {"error", ""}, {"received", 0}, {"total", 0}};
     }
@@ -83,7 +76,7 @@ private:
                 {"folder", ""}, {"progress", 0}, {"crash", nullptr}};
     }
     static Json facts(const Json &) {
-        return {{"available", false}, {"version", "0.3.6.3"}, {"system", "Xbox"},
+        return {{"available", false}, {"version", "0.3.7.0"}, {"system", "Xbox"},
                 {"memory", ""}, {"graphics", "D3D12"}, {"place", ""}, {"mods", 0},
                 {"screenshot", nullptr}};
     }

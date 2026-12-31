@@ -196,7 +196,6 @@ after('b_ds','dComIfGs_onStageBossEnemy(0x13);','cr_dungeon(3);')
 a='''dComIfGs_onItemFirstBit(dItemNo_HORSE_FLUTE_e);
         dComIfGs_setItem(SLOT_21, dItemNo_HORSE_FLUTE_e);'''
 edit('d_s_play',a,'if(cr_active()) cr_award("ilia_memory"); else {\n        '+a+'\n        }')
-after('d_file_select','void dFile_select_c::_create() {','cr_unload();')
 after('d_file_select','dComIfGs_setHorseName(mpName->getInputStrPtr());','cr_file(1,mSelectNum);')
 after('d_file_select','dComIfGs_setCardToMemory((u8*)mSaveData, mSelectNum);','cr_file(0,mSelectNum);')
 before('d_save','memcpy(card_ptr, savedata, sizeof(dSv_save_c));','if (cr_active()) cr_file(2,dataNum);')

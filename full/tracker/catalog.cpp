@@ -108,7 +108,13 @@ Snapshot snapshot() {
 }
 } // namespace crtracker
 
+void cr_tracker_reset() {
+    crtracker::entries.clear();
+    crtracker::hashText.clear();
+}
+
 void cr_tracker_init(randomizer::Randomizer& engine) {
+    cr_tracker_reset();
     try { crtracker::load(engine); }
     catch (const std::exception& e) { std::fprintf(stderr, "Tracker unavailable: %s\n",e.what()); }
 }

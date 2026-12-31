@@ -195,7 +195,9 @@ struct Profile {
               "This profile no longer matches its save. Pick a different seed.");
         auto dest=engine.GetSeedOutputPath();
         auto record=dest/"courage-profile.yaml";
-        if(fs::exists(record)) {
+        const bool known=fs::exists(record);
+        check(expected.empty() || known,"Saved profile is missing. Restore its folder to use this file.");
+        if(known) {
             auto old=load(record);
             check(old.cfg.GetPermalink()==cfg.GetPermalink() && old.spoiler==spoiler &&
                   old.plando==plando && (!plando||old.plan==plan),"This hash belongs to another seed. Roll again.");
@@ -206,7 +208,9 @@ struct Profile {
         check(engine.GetWorld() && engine.GetConfig().GetHash(false)==hash &&
               !engine.GetWorld()->GetAllLocations().empty(),"The generator returned an incomplete world.");
         fs::create_directories(dest);
-        write(record,snapshot());
+        // Never replace an existing seed profile, even when reopening an
+        // older Xbox build's save. Its original settings remain authoritative.
+        if(!known) write(record,snapshot());
         write(dest/"permalink.txt",engine.GetConfig().GetPermalink()+"\n");
         write(base/"latest.yaml",snapshot());
         return hash;

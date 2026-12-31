@@ -85,6 +85,37 @@ edit(src/'tools.cpp','MESSAGE_LANGUAGE_JAPANESE','randomizer::Text::JAPANESE')
 p=src/'hooks.cpp'
 s=p.read_text().replace('const u16 key = static_cast<u32>((getStageID() << 16)','const u32 key = static_cast<u32>((getStageID() << 16)')
 s+='\nbool cr_wolf_actor(const void* p){return randomizer::hooks::cr_wolf == p;}\n'
+s+='''
+// Called only after the previous game's actors and UI have been destroyed.
+// The process survives a return to file selection, unlike the old launcher.
+void cr_reset_hooks() {
+    using namespace randomizer::hooks;
+    cr_wolf = nullptr;
+    prevStage.clear();
+    prevRoom = 0;
+    isInZ2SceneMgrSetSceneName = false;
+    g_InNpcBouSWait = false;
+    hookLureHeart_isSkipGetItem = false;
+    hookProcCoWarpInit_prevSlot18 = dItemNo_NONE_e;
+    hookProcCoWarpInit_restoreSlot18 = false;
+    monkeyData = {};
+    leaderMode = 0;
+    hookNpcShadWaitType1_patchItemNo = dItemNo_NONE_e;
+    hookNpcShadWaitType1_isPatchItemNo = false;
+    hookYeliaTakeWoodStatue_isOffWarashibeItem = false;
+    hookEMdCreate_skipActor = nullptr;
+    hookEMdCreate_prevSkipInfo = 0;
+    hookGameoverCreate_prevSlot18 = dItemNo_NONE_e;
+    hookGameoverCreate_restoreSlot18 = false;
+    hookUkiCatch_isSkipSetBottle = false;
+    shouldDisplayMenu = false;
+    itemWheelDunText = itemWheelKeyText = nullptr;
+    itemWheelTextFont = nullptr;
+    gmKeyIcon.picture = bedKeyIcon.picture = bigKeyIcon.picture = nullptr;
+    dungeonMapIcon.picture = compassIcon.picture = nullptr;
+    pumpkinIcon.picture = cheeseIcon.picture = nullptr;
+}
+'''
 p.write_text(s)
 edit(src/'hooks.cpp','if (!i_this->mIsPrmsInit) {','if (!i_this->mIsPrmsInit) {\n        if(i_this==cr_wolf) cr_wolf=nullptr;')
 

@@ -41,7 +41,10 @@ if __name__=='__main__':
             check(marker in exe,'Missing native module '+str(marker))
         check(b"Xbox title loop: restarting opening" in exe and b"Xbox HDMI at startup" in exe, "Stale title or host")
         check(b"CoreWindow rejected interval zero" in z.read('SDL3.dll'), "Stale SDL presentation code")
-        check(i.get("Version")=="0.3.6.3","Wrong update version")
+        for marker in (b"Quest log %d prepared seed",b"File selection remounted",b"Main quest logs",b"New save card"):
+            check(marker in exe,"Missing quest log support "+str(marker))
+        check("Randomizer mod".encode("utf-16le") not in exe,"Old startup chooser is still present")
+        check(i.get("Version")=="0.3.7.0","Wrong update version")
         for forbidden in [b"QA generating world",b"QA tick",b"QA reached",b"QA PASS"]:
             check(forbidden not in exe, 'Instrumented build cannot ship')
         app,=m.findall(".//{*}Application")

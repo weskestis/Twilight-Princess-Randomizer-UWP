@@ -2,6 +2,11 @@
 // thread and compose in Rainfall's existing final GPU pass. No second window,
 // duplicate controller owner, rendering assets, or changes to the save file.
 #include "panel.hpp"
+#include "../settings/settings.hpp"
+
+extern bool cr_gate_busy();
+extern void cr_gate_abort();
+extern std::shared_ptr<const crtracker::Panel> cr_gate_step(SetupInput,bool);
 #include <SDL3/SDL_gamepad.h>
 #include <SDL3/SDL_gpu.h>
 #include <atomic>
@@ -29,14 +34,14 @@ enum Key : unsigned {
     Disconnected=1024
 };
 unsigned held=0;
-unsigned buttons() {
+SDL_Gamepad* controller() {
     // Rainfall owns and hotplugs the SDL gamepads. Use the first one
     // already opened by the engine and retain only the numeric instance ID.
     static SDL_JoystickID padId = 0;
     SDL_Gamepad* pad = padId ? SDL_GetGamepadFromID(padId) : nullptr;
     if (padId && (!pad || !SDL_GamepadConnected(pad))) {
         padId=0;
-        return Disconnected;
+        return nullptr;
     }
     if (!pad) {
         int count=0;
@@ -48,6 +53,10 @@ unsigned buttons() {
         }
         SDL_free(pads);
     }
+    return pad;
+}
+unsigned buttons() {
+    auto* pad=controller();
     if (!pad) return Disconnected;
     auto key=[&](SDL_GamepadButton k){ return SDL_GetGamepadButton(pad,k); };
     bool l=key(SDL_GAMEPAD_BUTTON_LEFT_STICK), r=key(SDL_GAMEPAD_BUTTON_RIGHT_STICK);
@@ -69,6 +78,7 @@ void closePanel() {
     std::lock_guard<std::mutex> lock(guard);
     picture.reset();
 }
+#include "selector.inc"
 void redraw() {
     auto p=std::make_shared<Panel>();
     p->draw(info,pos);
@@ -216,10 +226,14 @@ struct Surface {
 } // namespace crtracker
 
 extern "C" bool cr_tracker_frame(bool gameplay) {
-    try { return crtracker::poll(gameplay); }
+    try {
+        if(cr_gate_busy())return crtracker::filePad.frame();
+        return crtracker::poll(gameplay);
+    }
     catch (const std::exception& e) {
         std::fprintf(stderr,"Tracker error: %s\n", e.what());
-        crtracker::closePanel();
+        if(cr_gate_busy())cr_gate_abort();
+        crtracker::filePad.close();
         return false;
     }
 }

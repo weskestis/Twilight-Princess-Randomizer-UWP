@@ -28,8 +28,19 @@ std::array<bool,groups> failed{};
 }
 }
 
+void cr_flow_reset() {
+    using namespace crflow;
+    // Called between scenes. A new seed can reuse the same message IDs
+    // with entirely different hints, rewards and branch destinations.
+    ready=false;
+    for (auto& plan:plans) plan.labels.clear();
+    for (auto& bank:resources) bank=Resource{};
+    failed.fill(false);
+}
+
 void cr_flow_init() {
     using namespace crflow;
+    cr_flow_reset();
     auto& ctx=randomizer_GetContext();
     for (unsigned i=0;i<groups;++i) plans[i].prepare(ctx,i);
     unsigned actors=0;
@@ -50,10 +61,9 @@ void cr_flow_init() {
 
 void* cr_flow_resource(void* original,int group) {
     using namespace crflow;
-    // Group 0 is initially mounted before any save is selected. The presence
-    // of a prepared seed is the gate here. Gameplay callbacks also check the
-    // active file. CR's U.S. GameCube data uses English throughout.
-    if (!ready || !original || group<0 || group>=int(groups) || failed[group]) return original;
+    // Group 0 is mounted as the new play scene creates its message object.
+    // File selection prepares the seed before the first gameplay scene.
+    if (!ready || !cr_active() || !original || group<0 || group>=int(groups) || failed[group]) return original;
     auto& bank=resources[group];
     if (bank.contents.empty()) {
         try {
@@ -72,14 +82,14 @@ void* cr_flow_resource(void* original,int group) {
 
 int cr_flow_group(unsigned messageId,int fallback) {
     using namespace crflow;
-    if (!ready || messageId<customMessage || messageId>=customMessage+groups*256) return fallback;
+    if (!ready || !cr_active() || messageId<customMessage || messageId>=customMessage+groups*256) return fallback;
     unsigned group=(messageId-customMessage)>>8;
     return (messageId&255)<resources[group].messageCount ? int(group) : fallback;
 }
 
 int cr_flow_actor_group(int flowId,int fallback) {
     using namespace crflow;
-    if (!ready || flowId<int(customFlow) || flowId>=int(customFlow+groups*256)) return fallback;
+    if (!ready || !cr_active() || flowId<int(customFlow) || flowId>=int(customFlow+groups*256)) return fallback;
     unsigned group=(flowId-customFlow)>>8;
     return (flowId&255)<plans[group].labels.size() ? int(group) : fallback;
 }

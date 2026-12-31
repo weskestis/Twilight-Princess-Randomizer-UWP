@@ -1,12 +1,13 @@
 #pragma once
 #include "model.hpp"
+#include "settings.hpp"
 #include <chrono>
 #include <functional>
 
 namespace courage::setup {
 enum class Tab { Start, Logic, Pool, Keys, Timesavers, More, Gates, Hints, Entrances,
                  Tricks, Mix, Inventory, Exclusions, History, Files, Count };
-enum class Input { None, Up, Down, Left, Right, A, B, X, Y, Prev, Next, PageUp, PageDown, Play };
+using Input=SetupInput;
 enum class Choice { Open, Begin, Leave };
 inline constexpr int numberTabs=static_cast<int>(Tab::Count);
 inline constexpr int visibleRows=10;
@@ -32,7 +33,7 @@ struct Menu {
     std::array<int,numberTabs> cursors{};
     int tab=0, slot=1;
     string note, editing;
-    bool isTyping=false, exitPrompt=false, resetPrompt=false, savePrompt=false;
+    bool isTyping=false, resetPrompt=false, savePrompt=false;
     int letter=0;
     static constexpr std::string_view keys="ABCDEFGHIJ"
                                             "KLMNOPQRST"
@@ -111,7 +112,7 @@ struct Menu {
         case Tab::Start:
             switch(i) {
             case 0: r.value=expected.empty()?"Play":expected;
-                r.help="Generate the current world with the official engine. Saves are separate for each seed."; break;
+                r.help="Generate this world and return to file selection. Existing saves stay with their original seed."; break;
             case 1: r.help="Reopen an existing seed and use its exact generation settings.";break;
             case 2: r.help="Roll a new seed name and keep your selected rules.";break;
             case 3: r.help="Enter a custom name with your controller. You can also load SeedName.txt from Files & presets."; break;
@@ -141,7 +142,7 @@ struct Menu {
             break;
         case Tab::History:
             r.help=r.label=="No saved seeds yet"?"Generate your first seed to add it here.":
-                   "Press A to review this seed, then Menu to regenerate it. The original save stays in its own folder.";
+                   "A reviews the rules. Menu opens the highlighted seed directly. Each seed has its own save files.";
             break;
         case Tab::Inventory: {
             int current=p.inventory().contains(r.label)?p.inventory().at(r.label):0;
@@ -176,12 +177,11 @@ struct Menu {
     Choice input(Input k) {
         if(k==Input::None)return Choice::Open;
         note.clear();
-        if(exitPrompt||savePrompt||resetPrompt) {
+        if(savePrompt||resetPrompt) {
             if(k!=Input::A && k!=Input::B)return Choice::Open;
-            bool quit=exitPrompt, reset=resetPrompt;
-            exitPrompt=savePrompt=resetPrompt=false;
+            bool reset=resetPrompt;
+            savePrompt=resetPrompt=false;
             if(k==Input::B)return Choice::Open;
-            if(quit)return Choice::Leave;
             if(reset) {
                 string s=p.cfg.GetSeed();p=Profile();p.cfg.SetSeed(s);dirty();
                 note="Default settings restored.";
@@ -222,9 +222,14 @@ struct Menu {
         case Input::Down:i=step(i,1,count());return Choice::Open;
         case Input::PageUp:i=std::max(0,i-visibleRows);return Choice::Open;
         case Input::PageDown:i=std::min(count()-1,i+visibleRows);return Choice::Open;
-        case Input::Play:return Choice::Begin;
+        case Input::Play:
+            if(place()==Tab::History) {
+                if(rows[tab].at(i)=="No saved seeds yet")return Choice::Open;
+                input(Input::A);
+            }
+            return Choice::Begin;
         case Input::Y:p.roll();dirty();note="Rolled a new seed.";return Choice::Open;
-        case Input::B:if(tab==0)exitPrompt=true;else tab=0;return Choice::Open;
+        case Input::B:if(tab==0)return Choice::Leave;tab=0;return Choice::Open;
         default:break;
         }
         bool reset=k==Input::X;
@@ -249,7 +254,7 @@ struct Menu {
         case Tab::History:
             if(k==Input::A && name!="No saved seeds yet") {
                 p=Profile::load(base/"seeds"/name/"courage-profile.yaml");expected=name;
-                tab=0;cursors[0]=0;note="Selected "+name+". Press Menu to play.";
+                tab=0;cursors[0]=0;note="Selected "+name+". Press Menu to open its files.";
             }
             break;
         case Tab::Files:

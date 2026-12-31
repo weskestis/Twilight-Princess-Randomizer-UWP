@@ -1,4 +1,4 @@
-Courage Reborn 0.3.6.3 for Xbox Dev Mode
+Courage Reborn 0.3.7.0 for Xbox Dev Mode
 Unofficial port of Twilit Realm Randomizer 1.0.6 from Dusklight 2.0.4
 
 Before you install
@@ -13,8 +13,10 @@ randomizer is part of this version. Do not install the old 0.1.0 CRM.
    open File explorer, LocalAppData, then the folder starting with
    WesKestis.CourageReborn. Upload your US GameCube ISO under LocalState/Games
    (or directly under LocalState if the Games folder is absent).
-3. Hold Y while opening the app or choose Randomizer mod. Hold X for ordinary
-   play. Fully quit to switch modes. Randomizer saves are separate by seed.
+3. Press Menu or A on the title and choose Continue if it appears.
+   On the three quest logs, select an empty slot. Choose Ordinary game,
+   Randomizer, or Use a saved seed. After generation, enter names as usual.
+   If all slots are full, use Y, More saves, New save card for three more.
 4. LB and RB change settings tabs. D-pad up/down moves, left/right changes
    values. A selects, X resets an option, B returns. LT/RT page through a list.
    Y rolls another seed. Menu generates and plays. Wait for generation to finish.
@@ -24,23 +26,31 @@ randomizer is part of this version. Do not install the old 0.1.0 CRM.
 6. Click both sticks together during gameplay for the tracker. Up/down changes
    region. Left/right pages through checks. X filters. B resumes the game.
    If your controller disconnects while the tracker is open, the game resumes.
-7. To continue, choose Saved seeds, select the original hash and press Menu.
-   Load its save slot. Keep the same seed and rules throughout a playthrough.
-   If the generator cannot place entrances, try a different seed.
+7. To continue a new randomized file, choose the slot and Start. The game
+   restores its seed automatically. Copy carries the same seed. A missing
+   or mismatched profile stops loading before gameplay. Keep the matching
+   courage-profile.yaml under DusklightCR/1.0.6/seeds/<seed hash>.
+8. For saves from 0.3.6.3 and earlier, keep your folders in place. Press Y
+   on the three quest logs and choose the earlier seed or save card. Open
+   its original slot. Y and Main quest logs takes you back to the main card.
+   Use a saved seed starts a NEW file with the selected rules.
+9. Return to Title to switch files. View opens the in-game PC overlay.
 
 Storage
 The settings, preset slots, saved seed profiles and optional logs are under
 LocalState/DusklightCR/1.0.6. Use Files & presets to import a permalink from
 Import.txt, read SeedName.txt or load plando.yaml from that folder. Avoid
 opening spoiler logs if you want to play blind.
-New save data lives under LocalState/saves/dusklight-progress/<seed hash>.
-The earlier supply-only mod used a different save folder. Those saves are
-not compatible with the progression shuffle. Back them up before updating.
+The default card is LocalState/saves/gczelda2.gci. New regular and
+randomized quest logs can share a card. Legacy randomizer cards remain in
+LocalState/saves/dusklight-progress/<seed hash>. No automatic migration
+or renaming occurs. Older builds cannot identify new mixed slots. Keep
+your backup and use this version or later for new files.
 
 Testing
 The mod runs inside Courage Reborn. No separate Dusklight engine is installed.
 This is an experimental Xbox build. Seed tests and simulated game checks cannot
-verify all Xbox behavior or every quest combination. Start with a new save.
+verify all Xbox behavior or every quest combination. Check a familiar file before saving.
 If a launch fails, LocalState/logs/boot.log may help identify where it stopped.
 
 Compatibility

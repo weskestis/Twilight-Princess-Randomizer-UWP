@@ -32,6 +32,7 @@
             menuPad_ = ev->gbutton.which;
         if (ev->gbutton.button != SDL_GAMEPAD_BUTTON_BACK)
             return false;
+        if (cr_gate_busy()) { viewHeldBy_ = 0; return true; }
         if (!down) {
             if (viewHeldBy_ == ev->gbutton.which)
                 viewHeldBy_ = 0;
