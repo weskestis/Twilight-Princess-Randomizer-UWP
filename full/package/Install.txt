@@ -1,4 +1,4 @@
-Courage Reborn 0.3.6.0 for Xbox Dev Mode
+Courage Reborn 0.3.6.1 for Xbox Dev Mode
 Unofficial port of Twilit Realm Randomizer 1.0.6 from Dusklight 2.0.4
 
 Before you install
@@ -50,7 +50,7 @@ empty mixed entrance pools. Layouts can differ from a desktop seed with
 the same hash. Keep this build to continue a seed.
 Some icons use the base game art. No custom inventory texture pack is bundled.
 
-0.3.6.0 PC menu and minimap
+0.3.6.1 PC menu and minimap
 In ordinary or randomized play, press View (the two overlapping rectangles)
 to open the Courage Reborn overlay. Use the D-pad or left stick, A to select,
 B to go back and LB/RB to change tabs where supported. Press View to resume.
@@ -58,11 +58,14 @@ Menu still opens the original pause menu. The tracker uses both stick clicks.
 Choose System Settings for game, display, audio and control options. Under
 More, use Freecam, Screenshots or Map Loader. Warping can skip progression.
 Keep a backup and avoid warping in a playthrough you want to finish.
-Use Device Portal to update the app or manage files. The desktop updater,
+In Screenshots, select Capture with A. From the last row press Down to
+reach Capture. Use Device Portal to manage files. The desktop updater,
 report uploader and code mod browser are unavailable on Xbox.
-This build adjusts the minimap background to cover its right and bottom
-edges. Check it with the map visible at your usual resolution and refresh
-rate. The fix still needs confirmation on a physical console.
+The minimap background now fills the copy area. The HUD also skips the
+outermost 1/256 of the map texture's width to keep a dark vertical line
+off the screen. Map shape, marker positions and aspect ratio stay the same.
+Check the map at 4K 120 Hz in the same area with the map visible. This
+change still needs confirmation on a physical console.
 
 0.3.5.0 title screen fix
 This version updates GCESFA to handle non-ASCII names in the menu graphics

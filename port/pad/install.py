@@ -18,7 +18,7 @@ overlay = "src/ui/overlay.cpp"
 header = "include/cr/ui/overlay.hpp"
 setup = "src/core/input/setup.cpp"
 edit(header, "        StickNavigation stickNavigation_;", """        StickNavigation stickNavigation_;
-        bool handleXboxEvent(const void *event);
+        bool handleXboxEvent(void *event);
         void releaseMenuPad();
         std::uint32_t viewHeldBy_ = 0;
         std::uint32_t menuPad_ = 0;
@@ -29,6 +29,14 @@ edit(overlay, """    void Overlay::onEvent(void *sdlEvent) {
             self.chainedOnEvent_(sdlEvent);
         self.processEvent(sdlEvent);
     }""", (here / "controller.inc").read_text(encoding="utf-8").rstrip())
+# Only open a recovered overlay for the controller that asked for it.
+# A disconnect between creation and the first host tick cancels the request.
+edit(overlay, """        if (phase() == Phase::Game)
+            defer([this] { openMenu(kPauseScreen); });""", """        if (phase() == Phase::Game && menuPad_ != 0)
+            defer([this, pad = menuPad_] {
+                if (phase() == Phase::Game && menuPad_ == pad && !visible_)
+                    openMenu(kPauseScreen);
+            });""")
 edit(overlay, """    void Overlay::tick(float dt) {
         runDeferred();""", """    void Overlay::tick(float dt) {
         releaseMenuPad();

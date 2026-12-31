@@ -1,6 +1,6 @@
     // Rainfall pumps SDL on the game thread. Reserve Xbox View before rebind
     // capture, even while a text field is focused. Menu stays mapped to Start.
-    bool Overlay::handleXboxEvent(const void *event) {
+    bool Overlay::handleXboxEvent(void *event) {
         const auto *ev = static_cast<const SDL_Event *>(event);
         if (!ev)
             return false;
@@ -41,8 +41,12 @@
         if (viewHeldBy_ != 0)
             return true;
         viewHeldBy_ = ev->gbutton.which;
-        if (phase() != Phase::Game)
-            return false; // Native main menu / error screens handle Escape.
+        if (phase() != Phase::Game) {
+            // Boot/error screens still handle Escape, but do not forward the
+            // down event to the game when its corresponding up is reserved.
+            processEvent(event);
+            return true;
+        }
 
         if (visible_) {
             closeMenu();

@@ -39,7 +39,7 @@ if __name__=='__main__':
         exe=z.read('CourageReborn.exe')
         for marker in (b"Randomizer save %u",b"Loaded %zu named rewards",b"Generate and play",b"Dusklight tracker ready",b"Prepared %zu flow nodes"):
             check(marker in exe,'Missing native module '+str(marker))
-        check(i.get("Version")=="0.3.6.0","Wrong update version")
+        check(i.get("Version")=="0.3.6.1","Wrong update version")
         for forbidden in [b"QA generating world",b"QA tick",b"QA reached",b"QA PASS"]:
             check(forbidden not in exe, 'Instrumented build cannot ship')
         app,=m.findall(".//{*}Application")

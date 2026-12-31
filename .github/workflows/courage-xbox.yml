@@ -1,4 +1,4 @@
-name: Courage Reborn 0.3.6.0 for Xbox
+name: Courage Reborn 0.3.6.1 for Xbox
 on:
   push:
     branches: [courage-reborn-xbox]
@@ -95,6 +95,7 @@ jobs:
         run: |
           call port\env.cmd || exit /b 1
           python port\line4k\test_coverage.py cr || exit /b 1
+          python port\line4k\test_edge.py cr || exit /b 1
           ninja -C b -j 4 cr_creact_ui_dist creact_shaders || exit /b 1
       - name: Build the x64 Windows Store executable
         id: compile
@@ -125,11 +126,11 @@ jobs:
       - name: Save only the three verified downloads
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: courage-reborn-0360
+          name: courage-reborn-0361
           path: |
-            D:/cx/output/CourageReborn_0.3.6.0_x64.msix
+            D:/cx/output/CourageReborn_0.3.6.1_x64.msix
             D:/cx/output/Microsoft.VCLibs.x64.14.00.appx
-            D:/cx/output/CourageReborn-0.3.6.0-Xbox.zip
+            D:/cx/output/CourageReborn-0.3.6.1-Xbox.zip
           if-no-files-found: error
           compression-level: 0
           retention-days: 5
@@ -144,19 +145,19 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          name: courage-reborn-0360
+          name: courage-reborn-0361
           path: output
       - name: Verify the release and publish the Xbox prerelease
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TAG: courage-reborn-xbox-0.3.6.0
+          TAG: courage-reborn-xbox-0.3.6.1
         run: |
           set -euo pipefail
           cd output
-          app=CourageReborn_0.3.6.0_x64.msix
+          app=CourageReborn_0.3.6.1_x64.msix
           lib=Microsoft.VCLibs.x64.14.00.appx
-          kit=CourageReborn-0.3.6.0-Xbox.zip
+          kit=CourageReborn-0.3.6.1-Xbox.zip
           test "$(gh api "repos/$GH_REPO" --jq .private)" = false
           diff <(printf '%s\n' "$app" "$lib" Install.txt SHA256.txt | sort) <(unzip -Z1 "$kit" | sort)
           unzip -p "$kit" "$app" | cmp - "$app"
@@ -167,7 +168,7 @@ jobs:
           {
             echo 'Unofficial Xbox Dev Mode port with Twilit Realm Randomizer 1.0.6. Requires your own US GameCube disc image. No disc image or extracted game files are included.'
             echo
-            echo '**Controller overlay.** Press View for the Courage Reborn PC menu. Use D-pad or left stick, A, B and LB/RB. Press View again to resume. Xbox uses Device Portal for updates and files. The PC code mod browser and report uploads are disabled. This build also adjusts the minimap background to address a thin line at high resolutions. Console confirmation pending. Back up LocalState and update in place. Keep 0.3.4.0 and 0.3.5.0 saves. Start a new randomized file if updating from a version older than 0.3.4.0.'
+            echo '**Controller overlay.** Use this version for the complete menu layout, improved controller reconnect handling, and the in-game screenshot button. Press View for the Courage Reborn PC menu. Use D-pad or left stick, A, B and LB/RB. Press View again to resume. Xbox uses Device Portal for updates and files. The PC code mod browser and report uploads are disabled. The HUD map no longer samples its outermost texture column. This change targets a vertical line seen at 4K. Console confirmation pending. Back up LocalState and update in place. Keep 0.3.4.0 and 0.3.5.0 saves. Start a new randomized file if updating from a version older than 0.3.4.0.'
             echo
             echo 'Install the MSIX with the x64 VCLibs APPX as its dependency. The ZIP includes both files, instructions and checksums. This experimental build has not been tested through a full Xbox playthrough.'
             echo
@@ -177,7 +178,7 @@ jobs:
             echo
             sed 's/^/    /' ../hashes
           } > ../notes.md
-          gh release create "$TAG" "$app" "$lib" "$kit" --target "$GITHUB_SHA" --draft --prerelease --latest=false --title "Courage Reborn 0.3.6.0 for Xbox with Randomizer 1.0.6" --notes-file ../notes.md
+          gh release create "$TAG" "$app" "$lib" "$kit" --target "$GITHUB_SHA" --draft --prerelease --latest=false --title "Courage Reborn 0.3.6.1 for Xbox with Randomizer 1.0.6" --notes-file ../notes.md
           gh api "repos/$GH_REPO/releases?per_page=50" | jq -e --arg sha "$GITHUB_SHA" --arg tag "$TAG" '.[] | select(.draft and .target_commitish==$sha and .tag_name==$tag and (.assets|length)==3)' > ../draft.json
           mkdir ../download
           for file in "$app" "$lib" "$kit"; do

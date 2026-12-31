@@ -35,6 +35,11 @@ edit(main, '        LOG_ERROR("creact overlay failed to open: {}", cr::ui::overl
            '''        LOG_ERROR("creact overlay failed to open: {}", cr::ui::overlay().error());
         std::fprintf(stderr, "PC overlay unavailable. Continuing to the game.\\n");''')
 game = src / "ui/bridge/modules/game.cpp"
+# The report transport is offline. Do not read back and encode a full frame
+# on every View press. Explicit user screenshots still use the gallery.
+edit(src / "ui/overlay.cpp", """        if (phase() == Phase::Game && !visible_ && screen == kPauseScreen)
+            report::screen::capture();
+""", "")
 edit(game, '#include "cr/ui/bridge/module.hpp"', '#include "cr/ui/bridge/module.hpp"\nextern const char* cr_savepath();')
 edit(game, '                leaveGame();', '''                // Randomized files must go through dFile_select, which
                 // sets up the progression flags and seed-specific tracker.
@@ -69,7 +74,7 @@ private:
                 {"done", 0}, {"total", 0}, {"error", ""}};
     }
     static Json updates(const Json &) {
-        return {{"phase", "idle"}, {"current", "0.3.6.0"}, {"canInstall", false},
+        return {{"phase", "idle"}, {"current", "0.3.6.1"}, {"canInstall", false},
                 {"latest", nullptr}, {"updated", nullptr}, {"releases", Json::array()},
                 {"error", ""}, {"received", 0}, {"total", 0}};
     }
@@ -78,7 +83,7 @@ private:
                 {"folder", ""}, {"progress", 0}, {"crash", nullptr}};
     }
     static Json facts(const Json &) {
-        return {{"available", false}, {"version", "0.3.6.0"}, {"system", "Xbox"},
+        return {{"available", false}, {"version", "0.3.6.1"}, {"system", "Xbox"},
                 {"memory", ""}, {"graphics", "D3D12"}, {"place", ""}, {"mods", 0},
                 {"screenshot", nullptr}};
     }
@@ -96,3 +101,67 @@ data["audio"]["tracks"] = {}
 theme.write_text(json.dumps(data, indent=2), encoding="utf8")
 print("Courage Reborn in-game UI enabled with offline Xbox services")
 edit(pc/"ui/src/parts/mainMenu/panels/MorePanel.tsx", '''  { key: EMenuItem.Updates, label: "Check for Updates", hint: "See what's new and update the game" },''', "")
+
+# Keep adjustable render resolution, FPS, aspect ratio and VSync. The Xbox
+# CoreWindow and D3D12 backend are fixed by the host.
+edit(src / "ui/bridge/values/settings.cpp", "if (option.target == MenuTarget::Native)",
+     """if (option.target == MenuTarget::Native ||
+                option.valueAddress() == &Config::display.window_mode.value ||
+                option.valueAddress() == &Config::display.backend.value ||
+                option.valueAddress() == &Config::updater.auto_check.value)""")
+
+# Offer a controller action to capture the offscreen game texture. The renderer
+# reads it before the overlay is composited onto the separate swapchain target.
+ui = pc / "ui/src"
+shots = src / "ui/bridge/modules/screenshot.cpp"
+edit(shots, '                on("screenshot/delete", &Screenshot::remove);',
+     '''                on("screenshot/delete", &Screenshot::remove);
+                on("screenshot/capture", &Screenshot::capture);''')
+edit(shots, '            static void remove(const Json &message) {',
+     '''            static void capture(const Json &) {
+                screenshots::capture();
+            }
+
+            static void remove(const Json &message) {''')
+bridge = ui / "types/bridge.ts"
+edit(bridge, '  ScreenshotDelete = "screenshot/delete",', '''  ScreenshotCapture = "screenshot/capture",
+  ScreenshotDelete = "screenshot/delete",''')
+edit(bridge, '  | { type: EDispatchType.ScreenshotDelete; file: string }',
+     '''  | { type: EDispatchType.ScreenshotCapture }
+  | { type: EDispatchType.ScreenshotDelete; file: string }''')
+gallery = ui / "parts/screenshots/ScreenshotGallery.tsx"
+empty = ui / "parts/screenshots/EmptyScreenshots.tsx"
+for file in (gallery, empty):
+    edit(file, 'label: "Open Folder"', 'label: "Capture"')
+edit(empty, "Press F12 or Print Screen while playing to capture a screenshot",
+     "Press A to capture the game. Find saved images in Xbox Device Portal.")
+edit(gallery, "EDispatchType, ESystemTarget", "EDispatchType")
+edit(gallery, '''    bridge.dispatch({ type: EDispatchType.SystemOpen, target: ESystemTarget.Screenshots });
+    showToast("Opened the screenshots folder");''', '''    bridge.dispatch({ type: EDispatchType.ScreenshotCapture });
+    showToast("Screenshot requested");''')
+
+# Desktop folder launches do not exist in an AppContainer.
+for file, title in (
+    ("hooks/mods/useModCommands.ts", "mods"),
+    ("hooks/texturePacks/useTexturePackCommands.ts", "texture packs"),
+    ("parts/themes/ThemesTab.tsx", "themes"),
+    ("screens/saves/Saves.tsx", "saves"),
+):
+    edit(ui / file, f'Opened the {title} folder', f'Use Xbox Device Portal to manage {title} in LocalState')
+for file, label in (
+    ("parts/mods/ModsHead.tsx", "Open Mods Folder"),
+    ("parts/mods/list/InstalledList.tsx", "Open Mods Folder"),
+    ("parts/saves/fileTools.ts", "Open Folder"),
+    ("parts/saves/EmptySaves.tsx", "Open Folder"),
+    ("parts/themes/ThemesTab.tsx", "Open Themes Folder"),
+    ("parts/texturePacks/PacksEmpty.tsx", "Open Folder"),
+    ("parts/texturePacks/PacksTab.tsx", "Open Packs Folder"),
+):
+    edit(ui / file, f'"{label}"', '"Folder Help"')
+commands = ui / "hooks/mods/useModCommands.ts"
+for line in ('import { ERoute } from "@/types/router";', 'import { useRouter } from "@/router/routerContext";', '  const router = useRouter();'):
+    edit(commands, line, '')
+edit(commands, 'router.replace(ERoute.ModBrowser);', 'showToast("Online mod downloads are unavailable on Xbox");')
+edit(ui / "parts/mods/ModsHead.tsx", '"Browse Mods"', '"Mod Downloads"')
+edit(ui / "parts/mods/list/InstalledList.tsx", 'Drop mods into the mods folder and they will show up here.',
+     'Use the launch menu for Randomizer. Desktop code mods are unavailable on Xbox.')
